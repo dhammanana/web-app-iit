@@ -1,101 +1,47 @@
 import React, { useState, useEffect } from 'react';
-import { Col, Container, Row, Card } from 'react-bootstrap';
+import { Container, Row, Col } from 'react-bootstrap';
 import styles from './CardDeck.module.css';
-import { BsArrowRight } from 'react-icons/bs';
-import $ from 'jquery';
 import sanitizeHtml from 'sanitize-html';
 import useTranslation from 'next-translate/useTranslation';
+import Reveal from '../ui/Reveal';
+import SectionHeading from '../ui/SectionHeading';
 
 const CardDeckComponent = () => {
   const [cardInfo, setCardInfo] = useState([]);
   const { t } = useTranslation('card-deck');
 
   useEffect(() => {
-    async function fetchCardData() {
-      try {
-        const response = await fetch('/api/cards');
-        if (!response.ok) throw new Error('Failed to fetch cards');
-        const data = await response.json();
-        setCardInfo(data);
-      } catch (error) {
-        console.error('Failed to fetch card data:', error);
-      }
-    }
-    fetchCardData();
+    fetch('/api/cards').then(r => r.json()).then(d => setCardInfo(Array.isArray(d) ? d : [])).catch(() => {});
   }, []);
-
-  function normalizeCardHeights() {
-    $('.card-container').each(function () {
-      var items = $('.card-dynamic-height', this);
-      items.css('height', 'auto');
-      var maxHeight = Math.max.apply(
-        null,
-        items
-          .map(function () {
-            return $(this).outerHeight();
-          })
-          .get()
-      );
-      items.css('height', maxHeight + 'px');
-    });
-  }
-
-  useEffect(() => {
-    $(window).on('load resize orientationchange', normalizeCardHeights);
-    normalizeCardHeights();
-    return () => {
-      $(window).off('load resize orientationchange');
-    };
-  }, []);
-
-  const renderCard = (card, index) => {
-    return (
-      <Col key={index}>
-        <Card className={styles.cardComponent}>
-          <Card.Body
-            style={{ background: card.color }}
-            className={`card-dynamic-height ${styles.cardBody}`}>
-            <div style={{ display: 'flex', justifyContent: 'center' }}>
-              <Card.Img
-                variant="top"
-                src={card.image}
-                className={styles.cardImage}
-                style={{ display: 'block', margin: '0 auto' }}
-              />
-            </div>
-
-            <Card.Title
-              style={{ color: card.titleColor, textAlign: 'center' }}
-              className={styles.cardTitle}
-            >
-              <Card.Link href={card.link}>
-                {card.title}
-              </Card.Link>
-            </Card.Title>
-            <Card.Text
-              style={{ color: card.titleColor }}
-              className={styles.cardText}
-            >
-              <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(card.description) }} />
-            </Card.Text>
-          </Card.Body>
-
-        </Card>
-      </Col>
-    );
-  };
 
   return (
-    <Container className={`card-container ${styles.deckContainer}`} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-      <div className={styles.deckHeader} style={{ textAlign: 'center' }}>
-        <p className={styles.deckHeaderIntro}>
-          {t('intro')}
-        </p>
-      </div>
-      <Row xs={1} sm={2} md={2} lg={4} className="justify-content-center">
-        {cardInfo.map(renderCard)}
-      </Row>
-    </Container>
+    <section className={styles.section}>
+      <Container className={styles.container}>
+        <SectionHeading
+          center
+          eyebrow="Our pillars"
+          title="A path of study & practice"
+          lead={t('intro')}
+        />
+        <Row xs={1} sm={2} lg={4} className={styles.grid}>
+          {cardInfo.map((card, idx) => (
+            <Col key={idx} className={styles.col}>
+              <Reveal delay={(idx % 4) * 90} scale>
+                <a href={card.link} className={styles.card}>
+                  <span className={styles.iconWrap} style={{ background: `${card.color}18`, borderColor: `${card.color}30` }}>
+                    <img src={card.image} alt={card.title} className={styles.icon} loading="lazy" />
+                  </span>
+                  <h3 className={styles.title}>{card.title}</h3>
+                  <div className={styles.text} dangerouslySetInnerHTML={{ __html: sanitizeHtml(card.description || '') }} />
+                  <span className={styles.link}>Learn more <i>→</i></span>
+                  <span className={styles.bar} style={{ background: card.color }} />
+                </a>
+              </Reveal>
+            </Col>
+          ))}
+        </Row>
+      </Container>
+    </section>
   );
 };
 

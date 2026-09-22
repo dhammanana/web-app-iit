@@ -1600,3 +1600,82 @@ div.card-description>p {
     column-count: 1;
   }
 }
+
+/* === Calm Peace Design System === */
+:root {
+  --peace-bg: #faf8f3;
+  --peace-surface: #ffffff;
+  --peace-sand: #f3ece0;
+  --peace-sage: #e8efe6;
+  --peace-gold: #9a7420;
+  --peace-gold-soft: #f5e9c9;
+  --peace-brown: #4f4437;
+  --peace-ink: #2e2a24;
+  --peace-muted: #7a756c;
+  --peace-line: rgba(46,42,36,0.1);
+  --peace-shadow: 0 20px 50px -20px rgba(79,68,55,0.25);
+  --peace-shadow-sm: 0 10px 30px -12px rgba(79,68,55,0.18);
+  --peace-radius: 24px;
+  --peace-ease: cubic-bezier(0.22,1,0.36,1);
+}
+
+html { scroll-behavior: smooth; }
+body {
+  background: var(--peace-bg) !important;
+  color: var(--peace-ink);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: #e9d9ae; color: #3a2f18; }
+a { transition: color .25s var(--peace-ease); }
+img { user-select: none; }
+
+.peace-section { padding: 96px 0; position: relative; }
+.peace-container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+.peace-eyebrow {
+  display: inline-flex; align-items: center; gap: 10px;
+  font-size: 12px; font-weight: 700; letter-spacing: 3px;
+  text-transform: uppercase; color: var(--peace-gold);
+  background: var(--peace-gold-soft);
+  padding: 8px 16px; border-radius: 100px; margin-bottom: 18px;
+}
+.peace-eyebrow::before { content: ''; width: 18px; height: 1.5px; background: currentColor; display: inline-block; }
+.peace-h2 {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: clamp(32px,4vw,52px); line-height: 1.08;
+  letter-spacing: -0.02em; color: var(--peace-ink); margin-bottom: 16px;
+}
+.peace-lead { font-size: 18px; line-height: 1.8; color: var(--peace-muted); max-width: 680px; }
+.peace-center { text-align: center; }
+.peace-center .peace-lead { margin: 0 auto; }
+
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--peace-ease), transform .9s var(--peace-ease); transition-delay: var(--reveal-delay,0ms); will-change: opacity,transform; }
+.reveal.is-visible { opacity: 1; transform: none; }
+.reveal-scale { transform: scale(.96) translateY(16px); }
+.reveal-scale.is-visible { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+  * { animation-duration: .01ms !important; }
+}
+
+@keyframes peace-float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
+@keyframes peace-breathe { 0%,100% { transform: scale(1); opacity: .7; } 50% { transform: scale(1.08); opacity: 1; } }
+@keyframes peace-fade-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes peace-kenburns { from { transform: scale(1); } to { transform: scale(1.06); } }
+.peace-animate-fade { animation: peace-fade-in .8s var(--peace-ease) both; }
+.peace-blob { position: absolute; border-radius: 50%; filter: blur(90px); pointer-events: none; z-index: 0; }
+
+.peace-btn {
+  display: inline-flex; align-items: center; gap: 10px;
+  border-radius: 100px; padding: 14px 28px;
+  font-weight: 700; font-size: 15px; border: 1px solid transparent;
+  transition: all .3s var(--peace-ease); cursor: pointer; text-decoration: none !important;
+}
+.peace-btn-primary { background: #2e2a24; color: #fff !important; }
+.peace-btn-primary:hover { transform: translateY(-2px); box-shadow: var(--peace-shadow-sm); background: #1e1b17; }
+.peace-btn-gold { background: var(--peace-gold); color: #fff !important; }
+.peace-btn-gold:hover { transform: translateY(-2px); box-shadow: var(--peace-shadow-sm); filter: brightness(1.05); }
+.peace-btn-ghost { background: rgba(255,255,255,.7); color: var(--peace-ink) !important; border-color: var(--peace-line); backdrop-filter: blur(10px); }
+.peace-btn-ghost:hover { background: #fff; transform: translateY(-2px); }
+
+.navbarCarouselWrapper { background: var(--peace-bg) !important; }

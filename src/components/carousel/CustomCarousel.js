@@ -1,64 +1,92 @@
 import React, { useState, useEffect } from 'react';
+import { useRouter } from 'next/router';
 import Carousel from 'react-bootstrap/Carousel';
 import styles from './CustomCarousel.module.css';
-import useTranslation from 'next-translate/useTranslation';
 
 function CustomCarousel() {
-  const { t } = useTranslation('custom-carousel');
   const [carouselData, setCarouselData] = useState([]);
   const [index, setIndex] = useState(0);
+  const router = useRouter();
 
   useEffect(() => {
     fetch('/api/carousel')
-      .then(res => res.json())
-      .then(data => setCarouselData(data));
+      .then((res) => res.json())
+      .then((data) => setCarouselData(Array.isArray(data) ? data : []))
+      .catch(() => setCarouselData([]));
   }, []);
 
-  const handleSelect = (selectedIndex) => {
-    setIndex(selectedIndex);
-  };
+  if (!carouselData.length) {
+    return (
+      <div className={styles.customCarouselWrapper}>
+        <div className={styles.blobA} />
+        <div className={styles.blobB} />
+        <div className={styles.heroInner}>
+          <div className={styles.copy}>
+            <span className="peace-eyebrow">☸ Theravada · Mindfulness · Wisdom</span>
+            <h1 className={styles.title}>A peaceful place<br />to learn & practice</h1>
+            <p className={styles.lede}>Study, meditation and community in the serene forests of Karuwalagaswewa, Sri Lanka.</p>
+            <div className={styles.ctaRow}>
+              <button className="peace-btn peace-btn-primary" onClick={() => router.push('/aboutus')}>Discover IIT</button>
+              <button className="peace-btn peace-btn-ghost" onClick={() => router.push('/meditation')}>Begin meditation</button>
+            </div>
+          </div>
+          <div className={styles.visual}>
+            <div className={styles.imageCard}>
+              <img src="/buddha_20250628.png" alt="Buddha" />
+            </div>
+            <div className={styles.floatCard}><span>🧘</span><div><strong>Daily practice</strong><small>Samatha · Vipassana</small></div></div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.customCarouselWrapper}>
-      <div className={styles.customEllipse}></div>
+      <div className={styles.blobA} />
+      <div className={styles.blobB} />
+      <div className={styles.leaf}>☸</div>
       <Carousel
         className={styles.mainCarousel}
         activeIndex={index}
-        onSelect={handleSelect}
+        onSelect={setIndex}
+        fade
+        interval={7000}
+        pause="hover"
+        indicators
       >
-        {carouselData.map((item) => (
-          <Carousel.Item key={item.id}>
-            <div className={`d-flex flex-column flex-md-row align-items-center align-items-md-stretch ${styles.carouwrap}`}>
-              <div className={`container ${styles.motoContainer}`}>
-                <div className="row align-items-center">
-                  <div className={`col-md-12 col-xl-6 order-xl-2 ${styles.motoItem} d-flex align-items-center justify-content-center`}>
-                    <div className={styles.motoImage}>
-                      <img
-                        className="img-fluid banner-img-max-width border-radius-50"
-                        src={item.imageSrc}
-                        alt={item.imageAlt}
-                        style={{ width: item.imageWidth, height: item.imageHeight }}
-                        priority
-                      />
-                    </div>
-                  </div>
-                  <div className={`col-md-12 col-xl-6 order-xl-1 text-white ${styles.motoItem}`}>
-                    <div className={styles.bannerTextOne}>
-                      {/* <img src="/swirlLeftt.png" width="80px" /> */}
-                      {item.title}
-                      {/* <img src="/swirlRight.png" width="80px" /> */}
-                    </div>
-                    <div
-                      className={styles.bannerTextTwo}
-                      dangerouslySetInnerHTML={{ __html: item.description }}
-                    />
-                  </div>
+        {carouselData.map((item, i) => (
+          <Carousel.Item key={item.id || i}>
+            <div className={styles.heroInner} key={`${item.id}-${i === index}`}>
+              <div className={`${styles.copy} ${styles.slideIn}`}>
+                <span className="peace-eyebrow">0{i + 1} — International Institute of Theravada</span>
+                <h1 className={styles.title}>{item.title}</h1>
+                <div className={styles.lede} dangerouslySetInnerHTML={{ __html: item.description }} />
+                <div className={styles.ctaRow}>
+                  <button className="peace-btn peace-btn-primary" onClick={() => router.push('/aboutus')}>Explore the institute</button>
+                  <button className="peace-btn peace-btn-ghost" onClick={() => router.push('/howtosupport')}>Support our mission</button>
                 </div>
+                <div className={styles.dots}>
+                  {carouselData.map((_, d) => (
+                    <button key={d} aria-label={`slide ${d + 1}`} onClick={() => setIndex(d)} className={`${styles.dot} ${d === index ? styles.dotActive : ''}`} />
+                  ))}
+                </div>
+              </div>
+              <div className={styles.visual}>
+                <div className={styles.imageCard}>
+                  <img
+                    src={item.imageSrc}
+                    alt={item.imageAlt || item.title}
+                    style={{ width: item.imageWidth, height: item.imageHeight }}
+                  />
+                </div>
+                <div className={styles.badge}>☸ Peace · Wisdom · Compassion</div>
               </div>
             </div>
           </Carousel.Item>
         ))}
       </Carousel>
+      <div className={styles.scrollHint}><span /><em>scroll to breathe</em></div>
     </div>
   );
 }
