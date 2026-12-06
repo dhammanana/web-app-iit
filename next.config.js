@@ -4,7 +4,7 @@ module.exports = {
   images: {
     dangerouslyAllowSVG: true,
     contentSecurityPolicy: "default-src 'self'; script-src 'none'; sandbox;",
-    domains: ['localhost', 'theravado.com', 'res.cloudinary.com', 'res.cloudinary.com', 'images.unsplash.com', 'i.imgur.com', 'upload.wikimedia.org'],
+    domains: ['localhost', 'theravado.com', 'images.theravado.com', 'res.cloudinary.com', 'images.unsplash.com', 'i.imgur.com', 'upload.wikimedia.org'],
   },
   env: {
     SENDGRID_API_KEY: process.env.SENDGRID_API_KEY,
@@ -15,12 +15,7 @@ module.exports = {
     JWT_SECRET: process.env.JWT_SECRET,
     API_BASE_URL: process.env.API_BASE_URL,
 
-    AWS_S3_BUCKET_URL: process.env.AWS_S3_BUCKET_URL,
-    AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID,
-    AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY,
-    AWS_REGION: process.env.AWS_REGION,
-    AWS_S3_BUCKET_NAME: process.env.AWS_S3_BUCKET_NAME,
-
+    NEXT_PUBLIC_R2_PUBLIC_URL: process.env.R2_PUBLIC_URL,
 
     DATABASE_URL: process.env.DATABASE_URL,
     DATABASE_HOST: process.env.DATABASE_HOST,

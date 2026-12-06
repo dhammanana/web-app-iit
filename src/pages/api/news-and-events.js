@@ -3,12 +3,13 @@ import { getNewsAndEvents } from '../../models/db';
 export default async function handler(req, res) {
     if (req.method === 'GET') {
         try {
-            const { id, type, limit } = req.query;
+            const { id, type, limit, lang } = req.query;
 
             const newsAndEvents = await getNewsAndEvents({
                 id,
                 type,
                 limit,
+                lang,
             });
 
             res.status(200).json(newsAndEvents);

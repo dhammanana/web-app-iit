@@ -2,9 +2,17 @@
 const knexConfig = require('../../knex/knexfile');
 const knex = require('knex')(knexConfig.development);
 
-async function getMissions() {
+// Rows with no lang (NULL or '') are shared across every language.
+function applyLangFilter(query, lang) {
+    if (!lang) return query;
+    return query.where((builder) => {
+        builder.whereNull('lang').orWhere('lang', '').orWhere('lang', lang);
+    });
+}
+
+async function getMissions(lang) {
     try {
-        return await knex('Mission').select();
+        return await applyLangFilter(knex('Mission').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching missions', error);
@@ -12,9 +20,9 @@ async function getMissions() {
     }
 }
 
-async function getCards() {
+async function getCards(lang) {
     try {
-        return await knex('Card').select();
+        return await applyLangFilter(knex('Card').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching cards', error);
@@ -77,11 +85,12 @@ async function deleteCard(id) {
     }
 }
 
-async function getAboutUsList() {
+async function getAboutUsList(lang) {
     try {
-        const items = await knex('NavigationItem')
-            .select('title', 'htmlId')
-            .where({ category: 'aboutUs' });
+        const items = await applyLangFilter(
+            knex('NavigationItem').select('title', 'htmlId').where({ category: 'aboutUs' }),
+            lang
+        );
         return items.map(item => ({ title: item.title, id: item.htmlId }));
     } catch (error) {
         const { logError } = await import('./logger');
@@ -90,11 +99,12 @@ async function getAboutUsList() {
     }
 }
 
-async function getInstituteList() {
+async function getInstituteList(lang) {
     try {
-        const items = await knex('NavigationItem')
-            .select('title', 'htmlId')
-            .where({ category: 'institute' });
+        const items = await applyLangFilter(
+            knex('NavigationItem').select('title', 'htmlId').where({ category: 'institute' }),
+            lang
+        );
         return items.map(item => ({ title: item.title, id: item.htmlId }));
     } catch (error) {
         const { logError } = await import('./logger');
@@ -103,11 +113,12 @@ async function getInstituteList() {
     }
 }
 
-async function getEduList() {
+async function getEduList(lang) {
     try {
-        const items = await knex('NavigationItem')
-            .select('title', 'htmlId')
-            .where({ category: 'edu' });
+        const items = await applyLangFilter(
+            knex('NavigationItem').select('title', 'htmlId').where({ category: 'edu' }),
+            lang
+        );
         return items.map(item => ({ title: item.title, id: item.htmlId }));
     } catch (error) {
         const { logError } = await import('./logger');
@@ -116,9 +127,9 @@ async function getEduList() {
     }
 }
 
-async function getDhammaLectures() {
+async function getDhammaLectures(lang) {
     try {
-        return await knex('DhammaLecture').select();
+        return await applyLangFilter(knex('DhammaLecture').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching dhamma lectures', error);
@@ -126,9 +137,9 @@ async function getDhammaLectures() {
     }
 }
 
-async function getFAQs() {
+async function getFAQs(lang) {
     try {
-        return await knex('FAQ').select();
+        return await applyLangFilter(knex('FAQ').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching FAQs', error);
@@ -136,9 +147,9 @@ async function getFAQs() {
     }
 }
 
-async function getMeditations() {
+async function getMeditations(lang) {
     try {
-        return await knex('Meditation').select();
+        return await applyLangFilter(knex('Meditation').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching meditations', error);
@@ -146,9 +157,9 @@ async function getMeditations() {
     }
 }
 
-async function getOurFocus() {
+async function getOurFocus(lang) {
     try {
-        return await knex('OurFocus').select();
+        return await applyLangFilter(knex('OurFocus').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching our focus', error);
@@ -156,9 +167,9 @@ async function getOurFocus() {
     }
 }
 
-async function getTestimonials() {
+async function getTestimonials(lang) {
     try {
-        return await knex('Testimonial').select();
+        return await applyLangFilter(knex('Testimonial').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching testimonials', error);
@@ -166,9 +177,9 @@ async function getTestimonials() {
     }
 }
 
-async function getAcademicProfiles() {
+async function getAcademicProfiles(lang) {
     try {
-        return await knex('AcademicProfile').select();
+        return await applyLangFilter(knex('AcademicProfile').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching academic profiles', error);
@@ -220,11 +231,17 @@ async function updateUser(id, data) {
         throw error;
     }
 }
+function toValidDate(value) {
+    if (!value) return new Date();
+    const date = new Date(value);
+    return Number.isNaN(date.getTime()) ? new Date() : date;
+}
+
 // CRUD Operations
 async function createItem(model, data) {
     try {
-        if (model === 'NewsAndEvent' && data.date) {
-            data.date = new Date(data.date);
+        if (model === 'NewsAndEvent') {
+            data.date = toValidDate(data.date);
         }
         const [id] = await knex(model).insert(data);
         return { id, ...data };
@@ -239,6 +256,7 @@ async function getItems(model, options = {}) {
     try {
         let query = knex(model);
         if (options.where) query = query.where(options.where);
+        query = applyLangFilter(query, options.lang);
         if (options.orderBy) query = query.orderBy(options.orderBy);
         if (options.take) query = query.limit(options.take);
         return await query;
@@ -252,7 +270,12 @@ async function getItems(model, options = {}) {
 async function updateItem(model, id, data) {
     try {
         if (model === 'NewsAndEvent' && data.date) {
-            data.date = new Date(data.date);
+            const date = new Date(data.date);
+            if (Number.isNaN(date.getTime())) {
+                delete data.date;
+            } else {
+                data.date = date;
+            }
         }
         await knex(model)
             .where({ id: parseInt(id) })
@@ -265,11 +288,11 @@ async function updateItem(model, id, data) {
     }
 }
 
-async function getItemById(model, id) {
+async function getItemById(model, id, lang) {
     try {
-        const item = await knex(model)
-            .where({ id: parseInt(id) })
-            .first();
+        let query = knex(model).where({ id: parseInt(id) });
+        query = applyLangFilter(query, lang);
+        const item = await query.first();
         if (!item) throw new Error(`${model} not found`);
         return item;
     } catch (error) {
@@ -292,13 +315,14 @@ async function deleteItem(model, id) {
     }
 }
 
-async function getNewsAndEvents({ id, type, limit } = {}) {
+async function getNewsAndEvents({ id, type, limit, lang } = {}) {
     try {
         if (id) {
-            return await getItemById('NewsAndEvent', id);
+            return await getItemById('NewsAndEvent', id, lang);
         }
         let query = knex('NewsAndEvent');
         if (type) query = query.where({ type });
+        query = applyLangFilter(query, lang);
         query = query.orderBy('date', 'desc');
         if (limit) query = query.limit(parseInt(limit));
         return await query;
@@ -334,9 +358,9 @@ async function getAllImages() {
     }
 }
 
-async function getCarousel() {
+async function getCarousel(lang) {
     try {
-        return await knex('Carousel').select();
+        return await applyLangFilter(knex('Carousel').select(), lang);
     } catch (error) {
         const { logError } = await import('./logger');
         await logError('Error fetching carousel data', error);

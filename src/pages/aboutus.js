@@ -57,7 +57,7 @@ export async function getServerSideProps(context) {
 
   try {
     // Fetch About Us Navigation List
-    const aboutUsResponse = await fetch(`${process.env.API_BASE_URL}/api/navigation/aboutUs`);
+    const aboutUsResponse = await fetch(`${process.env.API_BASE_URL}/api/navigation/aboutUs?lang=${context.locale}`);
     if (!aboutUsResponse.ok) {
       const errorMsg = `Failed to fetch aboutUsList: ${aboutUsResponse.status}`;
       await logError(errorMsg);
@@ -67,7 +67,7 @@ export async function getServerSideProps(context) {
     }
 
     // Fetch Missions
-    const missionsResponse = await fetch(`${process.env.API_BASE_URL}/api/missions`);
+    const missionsResponse = await fetch(`${process.env.API_BASE_URL}/api/missions?lang=${context.locale}`);
     if (!missionsResponse.ok) {
       const errorMsg = `Failed to fetch missions: ${missionsResponse.status}`;
       await logError(errorMsg);
@@ -77,7 +77,7 @@ export async function getServerSideProps(context) {
     }
 
     // Fetch Our Focus
-    const ourFocusResponse = await fetch(`${process.env.API_BASE_URL}/api/our-focus`);
+    const ourFocusResponse = await fetch(`${process.env.API_BASE_URL}/api/our-focus?lang=${context.locale}`);
     if (!ourFocusResponse.ok) {
       const errorMsg = `Failed to fetch our focus: ${ourFocusResponse.status}`;
       await logError(errorMsg);

@@ -1,62 +1,140 @@
 import { useState, useEffect } from 'react';
-import { Form, Button, Modal, ButtonGroup } from 'react-bootstrap';
+import { Form, Button, Modal, ButtonGroup, Dropdown } from 'react-bootstrap';
 import {
     FaBold,
     FaItalic,
+    FaUnderline,
     FaStrikethrough,
+    FaCode,
+    FaTerminal,
     FaHeading,
     FaListUl,
     FaListOl,
-    FaUpload
+    FaQuoteRight,
+    FaMinus,
+    FaUndo,
+    FaRedo,
+    FaLink,
+    FaUnlink,
+    FaImage,
+    FaPaperclip,
+    FaEraser
 } from 'react-icons/fa';
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Heading from '@tiptap/extension-heading';
 import Image from '@tiptap/extension-image';
+import Link from '@tiptap/extension-link';
+import Underline from '@tiptap/extension-underline';
+import Placeholder from '@tiptap/extension-placeholder';
+import { marked } from 'marked';
+import TurndownService from 'turndown';
 import styles from './AdminForm.module.css';
+
+const escapeHtml = (value) =>
+    String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+
+const htmlToMarkdown = (html) => {
+    const turndown = new TurndownService({
+        headingStyle: 'atx',
+        codeBlockStyle: 'fenced',
+        bulletListMarker: '-',
+    });
+    return turndown.turndown(html || '');
+};
+
+const markdownToHtml = (markdown) => marked.parse(markdown || '');
+
+const padDatePart = (value) => String(value).padStart(2, '0');
+
+const toDateTimeLocal = (value) => {
+    const date = value ? new Date(value) : new Date();
+    if (Number.isNaN(date.getTime())) {
+        return toDateTimeLocal();
+    }
+    return `${date.getFullYear()}-${padDatePart(date.getMonth() + 1)}-${padDatePart(date.getDate())}T${padDatePart(date.getHours())}:${padDatePart(date.getMinutes())}`;
+};
 
 const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
     const [formData, setFormData] = useState({});
     const [uploading, setUploading] = useState(false);
+    const [mode, setMode] = useState('visual');
+    const [htmlSource, setHtmlSource] = useState('');
+    const [markdownSource, setMarkdownSource] = useState('');
 
     const richtextField = fields.find((field) => field.type === 'richtext');
-    const richtextKey = richtextField?.key || 'description'; // fallback
+    const richtextKey = richtextField?.key || 'description';
 
     const editor = useEditor({
         extensions: [
             StarterKit,
             Heading.configure({ levels: [1, 2, 3, 4, 5, 6] }),
             Image.configure({
-                inline: true,
+                inline: false,
                 allowBase64: false,
                 HTMLAttributes: {
                     class: styles.editorImage,
                 },
             }),
+            Link.configure({
+                openOnClick: false,
+                autolink: true,
+                linkOnPaste: true,
+                HTMLAttributes: {
+                    rel: 'noopener noreferrer',
+                    target: '_blank',
+                    class: styles.editorLink,
+                },
+            }),
+            Underline,
+            Placeholder.configure({
+                placeholder: 'Start writing your post…',
+            }),
         ],
         content: initialData?.[richtextKey] || '',
+        editorProps: {
+            attributes: {
+                class: styles.proseMirror,
+            },
+        },
         onUpdate: ({ editor }) => {
-            setFormData((prev) => ({ ...prev, [richtextKey]: editor.getHTML() }));
+            const html = editor.getHTML();
+            setFormData((prev) => ({ ...prev, [richtextKey]: html }));
+            setHtmlSource(html);
         },
     });
 
     useEffect(() => {
         const defaultData = {};
         fields.forEach((field) => {
-            defaultData[field.key] = initialData?.[field.key] || '';
+            const initialValue = initialData?.[field.key];
+            if (field.type === 'datetime') {
+                defaultData[field.key] = initialValue || new Date().toISOString();
+            } else {
+                defaultData[field.key] = initialValue || '';
+            }
         });
         setFormData(defaultData);
-        if (editor && initialData?.[richtextKey]) {
-            editor.commands.setContent(initialData[richtextKey] || '');
-        }
-    }, [initialData, editor, fields]);
+    }, [initialData, fields]);
 
-    // Drag-and-Drop Event Handlers
     useEffect(() => {
         if (!editor) return;
+        const content = initialData?.[richtextKey] || '';
+        editor.commands.setContent(content, false);
+        setHtmlSource(content);
+        setMarkdownSource(htmlToMarkdown(content));
+        setMode('visual');
+    }, [editor, initialData, richtextKey]);
 
-        const editorElement = document.querySelector(`.${styles.tiptapEditor}`);
-        if (!editorElement) return;
+    useEffect(() => {
+        if (!editor || mode !== 'visual') return;
+
+        const editorElement = editor.view.dom;
 
         const handleDragOver = (e) => {
             e.preventDefault();
@@ -76,27 +154,23 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
         const handleDrop = async (e) => {
             e.preventDefault();
             editorElement.classList.remove(styles.dragOver);
-            const file = e.dataTransfer.files[0];
-            if (file && file.type.startsWith('image/')) {
-                setUploading(true);
-                const formData = new FormData();
-                formData.append('image', file);
-                try {
-                    const res = await fetch('/api/upload_cdn', {
-                        method: 'POST',
-                        body: formData,
-                    });
-                    if (!res.ok) {
-                        const errorData = await res.json();
-                        throw new Error(errorData.error || 'Upload failed');
+            const files = Array.from(e.dataTransfer.files || []);
+            if (!files.length) return;
+
+            setUploading(true);
+            try {
+                for (const file of files) {
+                    const data = await uploadFile(file);
+                    if (data.isImage) {
+                        editor.chain().focus().setImage({ src: data.filePath, alt: file.name }).run();
+                    } else {
+                        insertAttachment(data);
                     }
-                    const { filePath } = await res.json();
-                    editor.chain().focus().setImage({ src: filePath }).run();
-                } catch (error) {
-                    alert('Error uploading image: ' + error.message);
-                } finally {
-                    setUploading(false);
                 }
+            } catch (error) {
+                alert('Error uploading file: ' + error.message);
+            } finally {
+                setUploading(false);
             }
         };
 
@@ -111,47 +185,134 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
             editorElement.removeEventListener('dragleave', handleDragLeave);
             editorElement.removeEventListener('drop', handleDrop);
         };
-    }, [editor]);
+    }, [editor, mode]);
+
+    const uploadFile = async (file) => {
+        const data = new FormData();
+        data.append('image', file);
+
+        const res = await fetch('/api/upload_s3', {
+            method: 'POST',
+            body: data,
+        });
+
+        if (!res.ok) {
+            const errorData = await res.json().catch(() => ({}));
+            throw new Error(errorData.error || 'Upload failed');
+        }
+
+        return res.json();
+    };
+
+    const insertAttachment = (data) => {
+        const name = escapeHtml(data.fileName || 'attachment');
+        const url = escapeHtml(data.filePath);
+        const html = `<p>Attachment: <a href="${url}" target="_blank" rel="noopener noreferrer">${name}</a></p>`;
+        editor.chain().focus().insertContent(html).run();
+    };
 
     const handleChange = (e) => {
         const { name, value } = e.target;
         setFormData((prev) => ({ ...prev, [name]: value }));
     };
 
-    const handleFileUpload = async (e, isEditorImage = false) => {
-        const file = e.target.files[0];
+    const handleImageUpload = async (e, fieldKey = null) => {
+        const file = e.target.files?.[0];
         if (!file) return;
 
         setUploading(true);
-        const formData = new FormData();
-        formData.append('image', file);
-
         try {
-            const res = await fetch('/api/upload_cdn', {
-                method: 'POST',
-                body: formData,
-            });
-            if (!res.ok) {
-                const errorData = await res.json();
-                throw new Error(errorData.error || 'Upload failed');
-            }
-            const { filePath } = await res.json();
-
-            if (isEditorImage && editor) {
-                editor.chain().focus().setImage({ src: filePath }).run();
+            const data = await uploadFile(file);
+            if (fieldKey) {
+                setFormData((prev) => ({ ...prev, [fieldKey]: data.filePath }));
             } else {
-                setFormData((prev) => ({ ...prev, image: filePath }));
+                editor.chain().focus().setImage({ src: data.filePath, alt: file.name }).run();
             }
         } catch (error) {
             alert('Error uploading image: ' + error.message);
         } finally {
+            e.target.value = '';
             setUploading(false);
         }
     };
 
+    const handleAttachmentUpload = async (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        setUploading(true);
+        try {
+            const data = await uploadFile(file);
+            if (data.isImage) {
+                editor.chain().focus().setImage({ src: data.filePath, alt: file.name }).run();
+            } else {
+                insertAttachment(data);
+            }
+        } catch (error) {
+            alert('Error uploading file: ' + error.message);
+        } finally {
+            e.target.value = '';
+            setUploading(false);
+        }
+    };
+
+    const handleModeChange = (nextMode) => {
+        if (!editor || nextMode === mode) return;
+
+        if (mode === 'visual') {
+            const html = editor.getHTML();
+            setHtmlSource(html);
+            if (nextMode === 'markdown') {
+                setMarkdownSource(htmlToMarkdown(html));
+            }
+        } else if (mode === 'html') {
+            editor.commands.setContent(htmlSource || '', false);
+            setFormData((prev) => ({ ...prev, [richtextKey]: htmlSource || '' }));
+            if (nextMode === 'markdown') {
+                setMarkdownSource(htmlToMarkdown(htmlSource || ''));
+            }
+        } else if (mode === 'markdown') {
+            const html = markdownToHtml(markdownSource);
+            editor.commands.setContent(html, false);
+            setFormData((prev) => ({ ...prev, [richtextKey]: html }));
+            setHtmlSource(html);
+        }
+
+        setMode(nextMode);
+    };
+
+    const setLink = () => {
+        if (!editor) return;
+        const previousUrl = editor.getAttributes('link').href;
+        const url = window.prompt('Link URL', previousUrl || 'https://');
+        if (url === null) return;
+        if (url.trim() === '') {
+            editor.chain().focus().extendMarkRange('link').unsetLink().run();
+            return;
+        }
+        editor.chain().focus().extendMarkRange('link').setLink({ href: url.trim() }).run();
+    };
+
+    const getFinalHtml = () => {
+        if (mode === 'html') return htmlSource;
+        if (mode === 'markdown') return markdownToHtml(markdownSource);
+        return editor ? editor.getHTML() : formData[richtextKey] || '';
+    };
+
     const handleSubmit = (e) => {
         e.preventDefault();
-        onSubmit(formData);
+        const payload = { ...formData, [richtextKey]: getFinalHtml() };
+
+        fields.forEach((field) => {
+            if (field.type === 'datetime' && payload[field.key]) {
+                const date = new Date(payload[field.key]);
+                if (!Number.isNaN(date.getTime())) {
+                    payload[field.key] = date.toISOString();
+                }
+            }
+        });
+
+        onSubmit(payload);
         onHide();
     };
 
@@ -159,71 +320,211 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
         if (!editor) return null;
 
         return (
-            <ButtonGroup className={styles.tiptapToolbar}>
-                <Button
-                    variant="light"
-                    size="sm"
-                    className={`${styles.toolbarButton} ${editor.isActive('bold') ? styles.active : ''}`}
-                    onClick={() => editor.chain().focus().toggleBold().run()}
-                >
-                    <FaBold />
-                </Button>
-                <Button
-                    variant="light"
-                    size="sm"
-                    className={`${styles.toolbarButton} ${editor.isActive('italic') ? styles.active : ''}`}
-                    onClick={() => editor.chain().focus().toggleItalic().run()}
-                >
-                    <FaItalic />
-                </Button>
-                <Button
-                    variant="light"
-                    size="sm"
-                    className={`${styles.toolbarButton} ${editor.isActive('strike') ? styles.active : ''}`}
-                    onClick={() => editor.chain().focus().toggleStrike().run()}
-                >
-                    <FaStrikethrough />
-                </Button>
-                <Button
-                    variant="light"
-                    size="sm"
-                    className={`${styles.toolbarButton} ${editor.isActive('heading', { level: 2 }) ? styles.active : ''}`}
-                    onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-                >
-                    <FaHeading />
-                </Button>
-                <Button
-                    variant="light"
-                    size="sm"
-                    className={`${styles.toolbarButton} ${editor.isActive('bulletList') ? styles.active : ''}`}
-                    onClick={() => editor.chain().focus().toggleBulletList().run()}
-                >
-                    <FaListUl />
-                </Button>
-                <Button
-                    variant="light"
-                    size="sm"
-                    className={`${styles.toolbarButton} ${editor.isActive('orderedList') ? styles.active : ''}`}
-                    onClick={() => editor.chain().focus().toggleOrderedList().run()}
-                >
-                    <FaListOl />
-                </Button>
-                <Button
-                    variant="light"
-                    size="sm"
-                    className={styles.toolbarButton}
-                    as="label"
-                    disabled={uploading}
-                >
-                    <input
-                        type="file"
-                        accept="image/jpeg,image/jpg,image/png"
-                        style={{ display: 'none' }}
-                        onChange={(e) => handleFileUpload(e, true)}
-                    />
-                    <FaUpload />
-                </Button>
-            </ButtonGroup>
+            <div className={styles.tiptapToolbar}>
+                <ButtonGroup size="sm" className={styles.toolbarGroup}>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={styles.toolbarButton}
+                        onClick={() => editor.chain().focus().undo().run()}
+                        disabled={!editor.can().undo()}
+                        title="Undo"
+                    >
+                        <FaUndo />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={styles.toolbarButton}
+                        onClick={() => editor.chain().focus().redo().run()}
+                        disabled={!editor.can().redo()}
+                        title="Redo"
+                    >
+                        <FaRedo />
+                    </Button>
+                </ButtonGroup>
+
+                <Dropdown as={ButtonGroup} size="sm" className={styles.toolbarGroup}>
+                    <Dropdown.Toggle variant="light" className={styles.toolbarButton} title="Heading">
+                        <FaHeading />
+                    </Dropdown.Toggle>
+                    <Dropdown.Menu>
+                        <Dropdown.Item onClick={() => editor.chain().focus().setParagraph().run()}>
+                            Paragraph
+                        </Dropdown.Item>
+                        {[1, 2, 3, 4].map((level) => (
+                            <Dropdown.Item
+                                key={level}
+                                active={editor.isActive('heading', { level })}
+                                onClick={() => editor.chain().focus().toggleHeading({ level }).run()}
+                            >
+                                Heading {level}
+                            </Dropdown.Item>
+                        ))}
+                    </Dropdown.Menu>
+                </Dropdown>
+
+                <ButtonGroup size="sm" className={styles.toolbarGroup}>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('bold') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleBold().run()}
+                        title="Bold"
+                    >
+                        <FaBold />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('italic') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleItalic().run()}
+                        title="Italic"
+                    >
+                        <FaItalic />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('underline') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleUnderline().run()}
+                        title="Underline"
+                    >
+                        <FaUnderline />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('strike') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleStrike().run()}
+                        title="Strikethrough"
+                    >
+                        <FaStrikethrough />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('code') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleCode().run()}
+                        title="Inline code"
+                    >
+                        <FaCode />
+                    </Button>
+                </ButtonGroup>
+
+                <ButtonGroup size="sm" className={styles.toolbarGroup}>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('bulletList') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleBulletList().run()}
+                        title="Bullet list"
+                    >
+                        <FaListUl />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('orderedList') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleOrderedList().run()}
+                        title="Numbered list"
+                    >
+                        <FaListOl />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('blockquote') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleBlockquote().run()}
+                        title="Quote"
+                    >
+                        <FaQuoteRight />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('codeBlock') ? styles.active : ''}`}
+                        onClick={() => editor.chain().focus().toggleCodeBlock().run()}
+                        title="Code block"
+                    >
+                        <FaTerminal />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={styles.toolbarButton}
+                        onClick={() => editor.chain().focus().setHorizontalRule().run()}
+                        title="Horizontal rule"
+                    >
+                        <FaMinus />
+                    </Button>
+                </ButtonGroup>
+
+                <ButtonGroup size="sm" className={styles.toolbarGroup}>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={`${styles.toolbarButton} ${editor.isActive('link') ? styles.active : ''}`}
+                        onClick={setLink}
+                        title="Add or edit link"
+                    >
+                        <FaLink />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={styles.toolbarButton}
+                        onClick={() => editor.chain().focus().unsetLink().run()}
+                        disabled={!editor.isActive('link')}
+                        title="Remove link"
+                    >
+                        <FaUnlink />
+                    </Button>
+                </ButtonGroup>
+
+                <ButtonGroup size="sm" className={styles.toolbarGroup}>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={styles.toolbarButton}
+                        as="label"
+                        disabled={uploading}
+                        title="Insert image"
+                    >
+                        <input
+                            type="file"
+                            accept="image/*"
+                            style={{ display: 'none' }}
+                            onChange={(e) => handleImageUpload(e)}
+                        />
+                        <FaImage />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={styles.toolbarButton}
+                        as="label"
+                        disabled={uploading}
+                        title="Attach file"
+                    >
+                        <input
+                            type="file"
+                            style={{ display: 'none' }}
+                            onChange={handleAttachmentUpload}
+                        />
+                        <FaPaperclip />
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="light"
+                        className={styles.toolbarButton}
+                        onClick={() => editor.chain().focus().unsetAllMarks().clearNodes().run()}
+                        title="Clear formatting"
+                    >
+                        <FaEraser />
+                    </Button>
+                </ButtonGroup>
+            </div>
         );
     };
 
@@ -253,30 +554,85 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
                             <Form.Label>{field.label}</Form.Label>
                             {field.type === 'richtext' ? (
                                 <div className={styles.tiptapContainer}>
-                                    {renderRichTextToolbar()}
-                                    <div className={styles.tiptapEditor}>
-                                        <EditorContent editor={editor} />
+                                    <div className={styles.editorModeBar}>
+                                        <ButtonGroup size="sm">
+                                            {['visual', 'html', 'markdown'].map((option) => (
+                                                <Button
+                                                    key={option}
+                                                    type="button"
+                                                    variant={mode === option ? 'primary' : 'light'}
+                                                    className={styles.modeButton}
+                                                    onClick={() => handleModeChange(option)}
+                                                >
+                                                    {option === 'html'
+                                                        ? 'HTML'
+                                                        : option.charAt(0).toUpperCase() + option.slice(1)}
+                                                </Button>
+                                            ))}
+                                        </ButtonGroup>
+                                        {uploading && (
+                                            <span className={styles.uploadingHint}>Uploading…</span>
+                                        )}
                                     </div>
+                                    {mode === 'visual' ? (
+                                        <>
+                                            {renderRichTextToolbar()}
+                                            <div className={styles.tiptapEditor}>
+                                                <EditorContent editor={editor} />
+                                            </div>
+                                        </>
+                                    ) : (
+                                        <textarea
+                                            className={styles.sourceEditor}
+                                            value={mode === 'html' ? htmlSource : markdownSource}
+                                            onChange={(e) => {
+                                                const value = e.target.value;
+                                                if (mode === 'html') {
+                                                    setHtmlSource(value);
+                                                    setFormData((prev) => ({
+                                                        ...prev,
+                                                        [richtextKey]: value,
+                                                    }));
+                                                } else {
+                                                    setMarkdownSource(value);
+                                                }
+                                            }}
+                                            spellCheck={false}
+                                        />
+                                    )}
                                 </div>
                             ) : field.type === 'datetime' ? (
                                 <Form.Control
                                     type="datetime-local"
                                     name={field.key}
-                                    value={
-                                        formData[field.key] ?
-                                            new Date(formData[field.key]).toISOString().slice(0, 16) :
-                                            new Date().toISOString().slice(0, 16)
-                                    }
+                                    value={toDateTimeLocal(formData[field.key])}
                                     onChange={handleChange}
                                     required={field.required}
                                 />
+                            ) : field.type === 'select' ? (
+                                <Form.Select
+                                    name={field.key}
+                                    value={formData[field.key] || ''}
+                                    onChange={handleChange}
+                                    required={field.required}
+                                >
+                                    {field.options?.map((option) => {
+                                        const value = typeof option === 'string' ? option : option.value;
+                                        const label = typeof option === 'string' ? option : option.label;
+                                        return (
+                                            <option key={value} value={value}>
+                                                {label}
+                                            </option>
+                                        );
+                                    })}
+                                </Form.Select>
                             ) : field.type === 'file' ? (
                                 <div className={styles.fileUploadGroup}>
                                     <Form.Control
                                         type="file"
                                         name={field.key}
-                                        onChange={(e) => handleFileUpload(e, false)}
-                                        accept="image/jpeg,image/jpg,image/png"
+                                        onChange={(e) => handleImageUpload(e, field.key)}
+                                        accept="image/*"
                                         disabled={uploading}
                                         className="mb-2"
                                     />
@@ -306,6 +662,7 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
                     ))}
                     <div className={styles.actionButtons}>
                         <Button
+                            type="button"
                             variant="secondary"
                             onClick={onHide}
                             disabled={uploading}

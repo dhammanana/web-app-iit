@@ -8,11 +8,11 @@ import SectionHeading from '../ui/SectionHeading';
 
 const CardDeckComponent = () => {
   const [cardInfo, setCardInfo] = useState([]);
-  const { t } = useTranslation('card-deck');
+  const { t, lang } = useTranslation('card-deck');
 
   useEffect(() => {
-    fetch('/api/cards').then(r => r.json()).then(d => setCardInfo(Array.isArray(d) ? d : [])).catch(() => {});
-  }, []);
+    fetch(`/api/cards?lang=${lang}`).then(r => r.json()).then(d => setCardInfo(Array.isArray(d) ? d : [])).catch(() => {});
+  }, [lang]);
 
   return (
     <section className={styles.section}>

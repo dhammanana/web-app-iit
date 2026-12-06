@@ -1,41 +1,7 @@
-// pages/api/admin/cleanup-images.js (or wherever this file lives)
-import fs from 'fs';
-import path from 'path';
 import { parseCookies } from 'nookies';
-import db from '../../models/db'; // Adjust path as needed
-
-async function cleanupUnusedImages() {
-    try {
-        // Fetch all used image paths from the database
-        const usedImages = await db.getAllImages();
-
-        // Get all files in public/uploads
-        const uploadsDir = path.join(process.cwd(), 'public/uploads');
-        const uploadedFiles = fs.existsSync(uploadsDir)
-            ? fs.readdirSync(uploadsDir).map((file) => `/uploads/${file}`)
-            : [];
-
-        // Find unused images
-        const unusedImages = uploadedFiles.filter((file) => !usedImages.includes(file));
-
-        // Delete unused images
-        unusedImages.forEach((file) => {
-            const filePath = path.join(process.cwd(), 'public', file);
-            if (fs.existsSync(filePath)) {
-                fs.unlinkSync(filePath);
-                console.log(`Deleted unused image: ${file}`);
-            }
-        });
-
-        return unusedImages.length;
-    } catch (error) {
-        console.error('Error cleaning up images:', error);
-        throw error;
-    }
-}
+import { cleanupUnusedImages } from '../../lib/cleanup';
 
 export default async function handler(req, res) {
-
     const cookies = parseCookies({ req });
     const token = cookies.token;
 
@@ -49,8 +15,8 @@ export default async function handler(req, res) {
 
     try {
         const deletedCount = await cleanupUnusedImages();
-        return res.status(200).json({ message: `Cleaned up ${deletedCount} unused images` });
+        return res.status(200).json({ message: `Cleaned up ${deletedCount} unused media files` });
     } catch (error) {
-        return res.status(500).json({ error: 'Failed to clean up images: ' + error.message });
+        return res.status(500).json({ error: 'Failed to clean up media: ' + error.message });
     }
 }

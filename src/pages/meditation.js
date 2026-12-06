@@ -43,7 +43,7 @@ export default function Meditation({ meditations }) {
 
 export async function getServerSideProps(context) {
 
-  const response = await fetch(`${process.env.API_BASE_URL}/api/meditations`);
+  const response = await fetch(`${process.env.API_BASE_URL}/api/meditations?lang=${context.locale}`);
   if (!response.ok) {
     console.error(`Failed to fetch meditations: ${response.status}`);
     return {

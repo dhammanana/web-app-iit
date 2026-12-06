@@ -1,61 +1,12 @@
 import { parseCookies } from 'nookies';
-import fs from 'fs';
-import path from 'path';
 import {
     createItem,
     getItems,
     getItemById,
     updateItem,
     deleteItem,
-    knex,
 } from '../../../models/db';
-
-async function cleanupUnusedImages() {
-    try {
-        const modelsWithImages = ['newsAndEvent', 'card', 'ourFocus', 'testimonial'];
-
-        modelsWithImages.forEach((model) => {
-            if (!knex(model)) {
-                console.error(`Model ${model} not found in Prisma client`);
-            }
-        });
-
-        const imagePromises = modelsWithImages.map((model) =>
-            // prisma[model].findMany({
-            //     select: { image: true },
-            //     where: { image: { not: null } }, // Simplified syntax
-            // })
-            knex(model)
-                .select('image')
-                .whereNotNull('image')
-        );
-        const imageResults = await Promise.all(imagePromises);
-        const usedImages = imageResults
-            .flat()
-            .map((item) => item.image)
-            .filter(Boolean);
-
-        const uploadsDir = path.join(process.cwd(), 'public/uploads');
-        const uploadedFiles = fs.existsSync(uploadsDir)
-            ? fs.readdirSync(uploadsDir).map((file) => `/uploads/${file}`)
-            : [];
-
-        const unusedImages = uploadedFiles.filter((file) => !usedImages.includes(file));
-
-        unusedImages.forEach((file) => {
-            const filePath = path.join(process.cwd(), 'public', file);
-            if (fs.existsSync(filePath)) {
-                fs.unlinkSync(filePath);
-                console.log(`Deleted unused image: ${file}`);
-            }
-        });
-
-        return unusedImages.length;
-    } catch (error) {
-        console.error('Error cleaning up images:', error);
-        return 0;
-    }
-}
+import { cleanupUnusedImages } from '../../../lib/cleanup';
 
 export default async function handler(req, res) {
     const cookies = parseCookies({ req });

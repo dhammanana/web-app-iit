@@ -330,7 +330,7 @@ export default function Institute({ instituteList }) {
 }
 
 export async function getServerSideProps(context) {
-  const response = await fetch(`${process.env.API_BASE_URL}/api/navigation/institute`);
+  const response = await fetch(`${process.env.API_BASE_URL}/api/navigation/institute?lang=${context.locale}`);
   const instituteList = await response.json();
   return {
     props: {

@@ -79,9 +79,9 @@ export async function getServerSideProps(context) {
   };
   try {
     const [r1, r2, r3] = await Promise.allSettled([
-      fetch(`${process.env.API_BASE_URL}/api/general-faqs`).then(r => r.json()),
-      fetch(`${process.env.API_BASE_URL}/api/testimonials`).then(r => r.json()),
-      fetch(`${process.env.API_BASE_URL}/api/news-and-events`).then(r => r.json()),
+      fetch(`${process.env.API_BASE_URL}/api/general-faqs?lang=${context.locale}`).then(r => r.json()),
+      fetch(`${process.env.API_BASE_URL}/api/testimonials?lang=${context.locale}`).then(r => r.json()),
+      fetch(`${process.env.API_BASE_URL}/api/news-and-events?lang=${context.locale}`).then(r => r.json()),
     ]);
     if (r1.status === 'fulfilled') faqs = r1.value;
     if (r2.status === 'fulfilled') testimonials = r2.value;

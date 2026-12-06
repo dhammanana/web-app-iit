@@ -3,7 +3,7 @@ import { getDhammaLectures } from '../../models/db';
 export default async function handler(req, res) {
     if (req.method === 'GET') {
         try {
-            const cards = await getDhammaLectures();
+            const cards = await getDhammaLectures(req.query.lang);
             res.status(200).json(cards);
         } catch (error) {
             res.status(500).json({ error: 'Failed to fetch cards' });

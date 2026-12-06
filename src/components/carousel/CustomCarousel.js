@@ -9,11 +9,11 @@ function CustomCarousel() {
   const router = useRouter();
 
   useEffect(() => {
-    fetch('/api/carousel')
+    fetch(`/api/carousel?lang=${router.locale}`)
       .then((res) => res.json())
       .then((data) => setCarouselData(Array.isArray(data) ? data : []))
       .catch(() => setCarouselData([]));
-  }, []);
+  }, [router.locale]);
 
   if (!carouselData.length) {
     return (

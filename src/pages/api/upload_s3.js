@@ -1,29 +1,44 @@
 import { parseCookies } from 'nookies';
 import multer from 'multer';
-import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
+import { buildUploadKey, uploadToR2 } from '../../lib/r2';
+
+const IMAGE_EXTENSIONS = ['jpeg', 'jpg', 'png', 'gif', 'webp', 'bmp'];
+const FILE_EXTENSIONS = [
+    'pdf',
+    'doc',
+    'docx',
+    'xls',
+    'xlsx',
+    'ppt',
+    'pptx',
+    'txt',
+    'csv',
+    'zip',
+    'rar',
+    '7z',
+    'mp3',
+    'wav',
+    'ogg',
+    'mp4',
+    'webm',
+];
+const ALLOWED_EXTENSIONS = [...IMAGE_EXTENSIONS, ...FILE_EXTENSIONS];
+
+function getExtension(originalname) {
+    return String(originalname || '').toLowerCase().split('.').pop();
+}
 
 // Configure multer to use memory storage
 const upload = multer({
     storage: multer.memoryStorage(),
     fileFilter: (req, file, cb) => {
-        const filetypes = /jpeg|jpg|png/;
-        const extname = filetypes.test(file.originalname.toLowerCase().split('.').pop());
-        const mimetype = filetypes.test(file.mimetype);
-        if (extname && mimetype) {
+        const extension = getExtension(file.originalname);
+        if (ALLOWED_EXTENSIONS.includes(extension)) {
             return cb(null, true);
         }
-        cb(new Error('Only JPEG/JPG/PNG images are allowed'));
+        cb(new Error(`Unsupported file type: .${extension || 'unknown'}`));
     },
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
-});
-
-// Configure AWS S3 Client
-const s3Client = new S3Client({
-    region: process.env.AWS_REGION,
-    credentials: {
-        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
-        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
-    },
+    limits: { fileSize: 25 * 1024 * 1024 }, // 25MB limit
 });
 
 export const config = {
@@ -33,7 +48,6 @@ export const config = {
 };
 
 export default async function handler(req, res) {
-
     const cookies = parseCookies({ req });
     const token = cookies.token;
 
@@ -57,24 +71,25 @@ export default async function handler(req, res) {
             return res.status(400).json({ error: 'No file uploaded' });
         }
 
-        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-        const fileExtension = file.originalname.split('.').pop();
-        const fileName = `${uniqueSuffix}.${fileExtension}`;
+        const key = buildUploadKey(file.originalname);
+        const fileUrl = await uploadToR2({
+            key,
+            body: file.buffer,
+            contentType: file.mimetype || 'application/octet-stream',
+        });
 
-        const params = {
-            Bucket: process.env.AWS_S3_BUCKET_NAME,
-            Key: `uploads/${fileName}`,
-            Body: file.buffer,
-            ContentType: file.mimetype,
-        };
+        const isImage =
+            file.mimetype.startsWith('image/') ||
+            IMAGE_EXTENSIONS.includes(getExtension(file.originalname));
 
-        await s3Client.send(new PutObjectCommand(params));
-
-        const fileUrl = `https://${process.env.AWS_S3_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/uploads/${fileName}`;
-
-        return res.status(200).json({ filePath: fileUrl });
+        return res.status(200).json({
+            filePath: fileUrl,
+            fileName: file.originalname,
+            contentType: file.mimetype,
+            isImage,
+        });
     } catch (error) {
         console.error('Upload error:', error);
-        return res.status(500).json({ error: error.message || 'Failed to upload image' });
+        return res.status(500).json({ error: error.message || 'Failed to upload file' });
     }
 }

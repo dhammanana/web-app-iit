@@ -155,8 +155,8 @@ export default function Institute({ instituteList, academicProfiles }) {
 export async function getServerSideProps(context) {
   try {
     const [instituteResponse, profilesResponse] = await Promise.all([
-      fetch(`${process.env.API_BASE_URL}/api/navigation/institute`),
-      fetch(`${process.env.API_BASE_URL}/api/academic-profiles`)
+      fetch(`${process.env.API_BASE_URL}/api/navigation/institute?lang=${context.locale}`),
+      fetch(`${process.env.API_BASE_URL}/api/academic-profiles?lang=${context.locale}`)
     ]);
 
     const instituteList = await instituteResponse.json();

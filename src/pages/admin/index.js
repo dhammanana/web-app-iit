@@ -37,6 +37,13 @@ import AdminTable from '../../components/admin/adminTable/AdminTable';
 import AdminForm from '../../components/admin/adminForm/AdminForm';
 import { use } from 'react';
 
+const languageOptions = [
+    { value: '', label: 'All languages' },
+    { value: 'en-US', label: 'English' },
+    { value: 'si-LK', label: 'Sinhala' },
+    { value: 'vi-VN', label: 'Vietnamese' },
+];
+
 const sections = [
     { key: 'AcademicProfile', label: 'Academic Profiles', icon: <FaChalkboardTeacher />, apiModel: 'academicProfiles' },
     { key: 'Mission', label: 'Missions', icon: <FaBullseye />, apiModel: 'mission' },
@@ -60,10 +67,12 @@ const modelFields = {
         { key: 'body', label: 'Body', type: 'richtext', required: true },
         { key: 'body2', label: 'Additional Body', type: 'text', required: false },
         { key: 'profileImage', label: 'Profile Image', type: 'file', required: true },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     Mission: [
         { key: 'image', label: 'Image', type: 'file', required: true },
         { key: 'text', label: 'Description', type: 'text', required: true },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     Card: [
         { key: 'title', label: 'Title', type: 'text', required: true },
@@ -73,27 +82,32 @@ const modelFields = {
         { key: 'color', label: 'color', type: 'text', required: false },
         { key: 'titleColor', label: 'Title Color', type: 'text', required: false },
         { key: 'arrowColor', label: 'Arrow Color', type: 'text', required: false },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     NavigationItem: [
         { key: 'title', label: 'Title', type: 'text', required: true },
         { key: 'htmlId', label: 'URL Slug', type: 'text', required: true },
         { key: 'category', label: 'Category', type: 'text', required: true },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     DhammaLecture: [
         { key: 'title', label: 'Title', type: 'text', required: true },
         { key: 'image', label: 'Image', type: 'file', required: true },
         { key: 'body', label: 'Description', type: 'richtext', required: false },
         { key: 'link', label: 'Link', type: 'text', required: false },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     FAQ: [
         { key: 'question', label: 'Question', type: 'text', required: true },
         { key: 'answer', label: 'Answer', type: 'richtext', required: true },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     Meditation: [
         { key: 'title', label: 'Title', type: 'text', required: true },
         { key: 'body', label: 'Description', type: 'richtext', required: true },
         { key: 'link', label: 'Link', type: 'text', required: true },
         { key: 'image', label: 'Image', type: 'file', required: true },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     NewsAndEvent: [
         { key: 'title', label: 'Title', type: 'text', required: true },
@@ -101,12 +115,14 @@ const modelFields = {
         { key: 'date', label: 'Date', type: 'datetime', required: true },
         { key: 'description', label: 'Description', type: 'richtext', required: true },
         { key: 'image', label: 'Image', type: 'file', required: false },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     OurFocus: [
         { key: 'title', label: 'Title', type: 'text', required: true },
         { key: 'body', label: 'Description', type: 'text', required: true },
         { key: 'image', label: 'Image', type: 'file', required: false },
         { key: 'link', label: 'Link', type: 'text', required: false },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
     Testimonial: [
         { key: 'quote', label: 'Quote', type: 'text', required: true },
@@ -114,6 +130,7 @@ const modelFields = {
         { key: 'image', label: 'Image', type: 'file', required: false },
         { key: 'description', label: 'Description', type: 'text', required: false },
         { key: 'video', label: 'Video Link', type: 'text', required: false },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
 
     Carousel: [
@@ -123,6 +140,7 @@ const modelFields = {
         { key: 'imageAlt', label: 'Image Alt Text', type: 'text', required: true },
         { key: 'imageWidth', label: 'Image Width', type: 'text', required: false },
         { key: 'imageHeight', label: 'Image Height', type: 'text', required: false },
+        { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
     ],
 
     User: [
@@ -240,7 +258,7 @@ export default function AdminDashboard({ userId, username, userRole }) {
     };
 
     const handleCleanup = async () => {
-        if (confirm('Are you sure you want to clean up unused images?')) {
+        if (confirm('Are you sure you want to clean up unused media files?')) {
             try {
                 const res = await fetch('/api/cleanup', { method: 'POST' });
                 if (!res.ok) {
@@ -250,7 +268,7 @@ export default function AdminDashboard({ userId, username, userRole }) {
                 const { message } = await res.json();
                 alert(message);
             } catch (error) {
-                alert('Error cleaning up images: ' + error.message);
+                alert('Error cleaning up media: ' + error.message);
             }
         }
     };
@@ -350,7 +368,7 @@ export default function AdminDashboard({ userId, username, userRole }) {
                                     <FaLock className="me-2" /> Change Password
                                 </Dropdown.Item>
                                 <Dropdown.Item onClick={() => handleCleanup()}>
-                                    <FaBroom className="me-2" /> Cleanup Unused Images
+                                    <FaBroom className="me-2" /> Cleanup Unused Media
                                 </Dropdown.Item>
 
                                 <Dropdown.Divider />

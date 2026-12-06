@@ -163,7 +163,7 @@ export default function NewsAndEvents({ initialNewsAndEvents = [] }) {
 
 export async function getServerSideProps(context) {
   try {
-    const response = await fetch(`${process.env.API_BASE_URL}/api/news-and-events`);
+    const response = await fetch(`${process.env.API_BASE_URL}/api/news-and-events?lang=${context.locale}`);
     if (!response.ok) {
       console.error(`Failed to fetch news and events: ${response.status}`);
       return {

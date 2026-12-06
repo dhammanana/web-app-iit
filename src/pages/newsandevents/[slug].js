@@ -109,7 +109,7 @@ export async function getServerSideProps(context) {
 
     try {
         // Fetch the specific post
-        const postResponse = await fetch(`${process.env.API_BASE_URL}/api/news-and-events?id=${slug}`);
+        const postResponse = await fetch(`${process.env.API_BASE_URL}/api/news-and-events?id=${slug}&lang=${context.locale}`);
         if (!postResponse.ok) {
             console.error(`Failed to fetch post: ${postResponse.status}`);
             return { notFound: true };
@@ -118,7 +118,7 @@ export async function getServerSideProps(context) {
 
         // Fetch recent posts with error handling
         const recentPostsResponse = await fetch(
-            `${process.env.API_BASE_URL}/api/news-and-events?limit=10`
+            `${process.env.API_BASE_URL}/api/news-and-events?limit=10&lang=${context.locale}`
         );
         let recentPosts = [];
 
