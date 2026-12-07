@@ -3,6 +3,7 @@ import Link from 'next/link';
 import useTranslation from 'next-translate/useTranslation';
 import Header from '../components/header/Header';
 import Footer from '../components/footer/Footer';
+import MainLayoutSection from '../components/maincommonlayout/MainCommonLayoutSection';
 import Slider from '../components/slider/slider';
 import OurFocusCardComponent from '../components/ourFocusCardComponent/ourFocusCardComponent';
 import Reveal from '../components/ui/Reveal';
@@ -83,49 +84,12 @@ export default function Education({ latestCourses = [] }) {
         <Header />
       </div>
 
-      <section className={styles.hero}>
-        <div className={styles.container}>
-          <div className={styles.heroInner}>
-            <div>
-              <span className={styles.heroEyebrow}>International Institute of Theravada</span>
-              <h1 className={styles.heroTitle}>
-                {t('main_layout_title')} <span>at IIT</span>
-              </h1>
-              <p className={styles.heroLead}>{t('main_layout_description')}</p>
-              <div className={styles.heroActions}>
-                <Link href="/education/nissayamuttaka">
-                  <a className={`${styles.btn} ${styles.btnGold}`}>
-                    Explore the Nissayamuttaka Course <FiArrowRight />
-                  </a>
-                </Link>
-                <Link href="/nmcmain">
-                  <a className={`${styles.btn} ${styles.btnLight}`}>Apply</a>
-                </Link>
-              </div>
-              <div className={styles.heroStats}>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>3</div>
-                  <div className={styles.heroStatLabel}>Programmes</div>
-                </div>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>6</div>
-                  <div className={styles.heroStatLabel}>Year foundation</div>
-                </div>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>56</div>
-                  <div className={styles.heroStatLabel}>Courses</div>
-                </div>
-              </div>
-            </div>
-            <div className={styles.heroArt}>
-              <div className={styles.heroArtRing}>
-                <img src="/DhammaChakra.svg" alt="Dhamma wheel" />
-                <span className={styles.heroArtBadge}>Education</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <MainLayoutSection
+        title={t('main_layout_title')}
+        description={t('main_layout_description')}
+        photo="/EducationSangha.png"
+        backgroundImg="url(/Ellipse-6.svg)"
+      />
 
       {/* ---------------- University-style programme catalogue ---------------- */}
       <div className={styles.hub}>
@@ -307,10 +271,10 @@ export default function Education({ latestCourses = [] }) {
   );
 }
 
-export async function getServerSideProps() {
+export async function getServerSideProps(context) {
   try {
     const { getCourses } = await import('../models/db');
-    const courses = await getCourses();
+    const courses = await getCourses(context.locale);
     const latestCourses = [...courses]
       .sort((a, b) => {
         const orderDifference =

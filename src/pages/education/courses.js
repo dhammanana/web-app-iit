@@ -5,6 +5,7 @@ import useTranslation from 'next-translate/useTranslation';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Header from '../../components/header/Header';
 import Footer from '../../components/footer/Footer';
+import MainLayoutSection from '../../components/maincommonlayout/MainCommonLayoutSection';
 import Reveal from '../../components/ui/Reveal';
 import styles from '../../components/education/Courses.module.css';
 import {
@@ -129,16 +130,6 @@ export default function CoursesPage({ courses }) {
     }
   };
 
-  const stats = useMemo(() => {
-    const languages = new Set(courses.map((course) => course.lang).filter(Boolean));
-    const lessons = courses.reduce((total, course) => total + (Number(course.videoCount) || 0), 0);
-    return {
-      courses: courses.length,
-      lessons,
-      languages: languages.size,
-    };
-  }, [courses]);
-
   const tabs = [
     { key: 'all', label: t('all_courses'), count: courses.length },
     {
@@ -185,48 +176,12 @@ export default function CoursesPage({ courses }) {
         <Header />
       </div>
 
-      <section className={styles.hero}>
-        <div className={styles.container}>
-          <div className={styles.heroInner}>
-            <div>
-              <div className={styles.crumbs}>
-                <Link href="/education">{t('breadcrumb_education')}</Link>
-                <span>/</span>
-                <span>{t('breadcrumb_courses')}</span>
-              </div>
-              <span className={styles.heroEyebrow}>{t('hero_eyebrow')}</span>
-              <h1 className={styles.heroTitle}>
-                {t('hero_title')} <span>{t('hero_title_highlight')}</span>
-              </h1>
-              <p className={styles.heroLead}>{t('hero_lead')}</p>
-              <div className={styles.heroStats}>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>{stats.courses}</div>
-                  <div className={styles.heroStatLabel}>{t('stat_courses')}</div>
-                </div>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>{stats.lessons}</div>
-                  <div className={styles.heroStatLabel}>{t('stat_lessons')}</div>
-                </div>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>{stats.languages}</div>
-                  <div className={styles.heroStatLabel}>{t('stat_languages')}</div>
-                </div>
-              </div>
-            </div>
-            <div className={styles.heroArt}>
-              <div className={styles.heroArtRing}>
-                <span className={styles.heroPlay}>
-                  <FiPlay />
-                </span>
-                <span className={styles.heroArtBadge}>{t('breadcrumb_courses')}</span>
-              </div>
-              <span className={`${styles.heroOrbit} ${styles.heroOrbitOne}`} />
-              <span className={`${styles.heroOrbit} ${styles.heroOrbitTwo}`} />
-            </div>
-          </div>
-        </div>
-      </section>
+      <MainLayoutSection
+        title={t('page_title')}
+        description={t('hero_lead')}
+        photo="/EducationSangha_2.png"
+        backgroundImg="url(/Ellipse-6.svg)"
+      />
 
       <section className={styles.library}>
         <div className={styles.container}>

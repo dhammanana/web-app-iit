@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Header from '../../components/header/Header';
 import Footer from '../../components/footer/Footer';
+import MainLayoutSection from '../../components/maincommonlayout/MainCommonLayoutSection';
 import Reveal from '../../components/ui/Reveal';
 import styles from '../../components/education/Nmc.module.css';
 import {
@@ -145,60 +146,12 @@ export default function NissayamuttakaPage() {
       <Header />
 
       {/* ---------------- HERO ---------------- */}
-      <section className={styles.hero}>
-        <div className={styles.container}>
-          <div className={styles.heroInner}>
-            <div>
-              <div className={styles.crumbs}>
-                <Link href="/education">Education</Link>
-                <span>/</span>
-                <span>Nissayamuttaka Programme</span>
-              </div>
-              <span className={styles.heroEyebrow}>Nissayamuttaka Programme · NmC</span>
-              <h1 className={styles.heroTitle}>
-                Nissayamuttaka <span>Course</span>
-              </h1>
-              <p className={styles.heroLead}>
-                {program.subtitle}. The compulsory foundation programme for every monk entering the
-                International Institute of Theravada — blending scriptural study, Vinaya practice,
-                meditation and monastic craft across six years.
-              </p>
-              <div className={styles.heroActions}>
-                <button type="button" className={`${styles.btn} ${styles.btnGold}`} onClick={() => scrollTo('curriculum')}>
-                  Explore the curriculum <FiArrowRight />
-                </button>
-                <button type="button" className={`${styles.btn} ${styles.btnLight}`} onClick={() => scrollTo('admissions')}>
-                  Admissions
-                </button>
-              </div>
-              <div className={styles.heroStats}>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>6</div>
-                  <div className={styles.heroStatLabel}>Years</div>
-                </div>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>{program.academicCredits}</div>
-                  <div className={styles.heroStatLabel}>Academic credits</div>
-                </div>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>{program.practicalCredits}</div>
-                  <div className={styles.heroStatLabel}>Practical credits</div>
-                </div>
-                <div className={styles.heroStat}>
-                  <div className={styles.heroStatNum}>{program.totalCredits}</div>
-                  <div className={styles.heroStatLabel}>Total credits</div>
-                </div>
-              </div>
-            </div>
-            <div className={styles.heroArt}>
-              <div className={styles.heroArtRing}>
-                <img src="/DhammaChakra.svg" alt="Dhamma wheel" />
-                <span className={styles.heroArtBadge}>Nissayamuttaka</span>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      <MainLayoutSection
+        title="Nissayamuttaka Course"
+        description={program.subtitle}
+        photo="/EducationSangha_2.png"
+        backgroundImg="url(/Ellipse-6.svg)"
+      />
 
       {/* ---------------- SUB NAV ---------------- */}
       <nav className={styles.subnav} aria-label="Nissayamuttaka section navigation">
