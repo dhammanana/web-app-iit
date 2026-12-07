@@ -9,7 +9,6 @@ import Reveal from '../components/ui/Reveal';
 import styles from '../components/education/Programs.module.css';
 import lecturesStyles from '../styles/education.module.css';
 import React, { useRef } from 'react';
-import fs from 'fs/promises'; // For async file operations
 import {
   FiBookOpen,
   FiShield,
@@ -31,10 +30,29 @@ const STUDY_AREAS = [
   { label: 'Monastic Practice', icon: FiHeart },
 ];
 
-export default function Education({ dhammaLectures }) {
+export default function Education({ latestCourses = [] }) {
+  const { t } = useTranslation('education-page');
+
   // Create an array for card components to view in card slider
-  const cards = dhammaLectures.map((data, index) => {
-    return <OurFocusCardComponent key={index} cardData={data} />;
+  const cards = latestCourses.map((course, index) => {
+    const details = [
+      course.channel,
+      Number(course.videoCount) > 0 ? `${course.videoCount} ${t('lessons')}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+
+    return (
+      <OurFocusCardComponent
+        key={course.id || course.playlistId || index}
+        cardData={{
+          image: course.thumbnail,
+          title: course.title,
+          body: details,
+          href: `/education/courses?course=${encodeURIComponent(course.playlistId)}`,
+        }}
+      />
+    );
   });
 
   // Reference to the Slider component
@@ -51,8 +69,6 @@ export default function Education({ dhammaLectures }) {
       sliderRef.current.slideRight();
     }
   };
-
-  const { t } = useTranslation('education-page');
 
   return (
     <div className="skeleton">
@@ -242,6 +258,11 @@ export default function Education({ dhammaLectures }) {
               <div className={lecturesStyles.subHeaderText}>
                 {t('dhamma_lectures_and_sermons')}
               </div>
+              <Link href="/education/courses">
+                <a className={lecturesStyles.browseCourses}>
+                  {t('browse_courses')} <FiArrowRight />
+                </a>
+              </Link>
               <div className={lecturesStyles.sliderButtonContainer}>
                 <div className={lecturesStyles.sliderButton} onClick={slideRight}>
                   <svg
@@ -286,49 +307,30 @@ export default function Education({ dhammaLectures }) {
   );
 }
 
-export async function getServerSideProps(context) {
-  let dhammaLectures = [];
-
-  // Helper function to log errors to /tmp/error.log
-  const logError = async (message) => {
-    const timestamp = new Date().toISOString();
-    const logMessage = `${timestamp} - ${message}\n`;
-    try {
-      await fs.appendFile('/tmp/error.log', logMessage);
-    } catch (fsError) {
-      console.error(`Failed to write to /tmp/error.log: ${fsError.message}`);
-    }
-  };
-
+export async function getServerSideProps() {
   try {
-    // Fetch Dhamma Lectures
-    const response = await fetch(`${process.env.API_BASE_URL}/api/dhamma-lectures?lang=${context.locale}`);
-    if (!response.ok) {
-      const errorMsg = `Failed to fetch dhamma lectures: ${response.status}`;
-      await logError(errorMsg);
-      console.error(errorMsg);
-      return {
-        props: {
-          dhammaLectures: [], // Return empty array on failure
-        },
-      };
-    }
-    dhammaLectures = (await response.json()).reverse();
-  } catch (error) {
-    // Catch unexpected errors (e.g., network issues, JSON parsing errors)
-    const errorMsg = `Unexpected error in getServerSideProps: ${error.message}`;
-    await logError(errorMsg);
-    console.error(errorMsg);
+    const { getCourses } = await import('../models/db');
+    const courses = await getCourses();
+    const latestCourses = [...courses]
+      .sort((a, b) => {
+        const orderDifference =
+          (Number(a.sortOrder) || 0) - (Number(b.sortOrder) || 0);
+        if (orderDifference !== 0) return orderDifference;
+        return (Number(a.id) || 0) - (Number(b.id) || 0);
+      })
+      .slice(0, 6);
+
     return {
       props: {
-        dhammaLectures: [], // Return empty array on failure
+        latestCourses,
+      },
+    };
+  } catch (error) {
+    console.error('Failed to load latest courses:', error.message);
+    return {
+      props: {
+        latestCourses: [],
       },
     };
   }
-
-  return {
-    props: {
-      dhammaLectures,
-    },
-  };
 }

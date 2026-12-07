@@ -8,7 +8,8 @@
     "start": "next start",
     "pseed": "node prisma/seed.js",
     "kseed": "node knex/seed.js",
-    "kmigrate": "knex migrate:latest --knexfile knex/knexfile.js"
+    "kmigrate": "knex migrate:latest --knexfile knex/knexfile.js",
+    "import:courses": "node knex/importCourses.js"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.772.0",

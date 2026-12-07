@@ -71,7 +71,7 @@ function Footer() {
               <ul className={styles.ulPaddingStyle}>
                 <li className={styles.liMain}><Link href="/education">{t('education')}</Link></li>
                 <li className={styles.liSub}><Link href="/education#courses-conducted">{t('courses_conducted')}</Link></li>
-                <li className={styles.liSub}><Link href="/education#dhamma-lectures-and-sermons">{t('dhamma_lectures_and_sermons')}</Link></li>
+                <li className={styles.liSub}><Link href="/education/courses">{t('dhamma_lectures_and_sermons')}</Link></li>
               </ul>
             </Col>
             <Col className={styles.removePaddingStyle}>

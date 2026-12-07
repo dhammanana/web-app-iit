@@ -115,8 +115,10 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
             const initialValue = initialData?.[field.key];
             if (field.type === 'datetime') {
                 defaultData[field.key] = initialValue || new Date().toISOString();
+            } else if (initialValue === undefined || initialValue === null) {
+                defaultData[field.key] = field.defaultValue !== undefined ? field.defaultValue : '';
             } else {
-                defaultData[field.key] = initialValue || '';
+                defaultData[field.key] = initialValue;
             }
         });
         setFormData(defaultData);
@@ -309,6 +311,11 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
                 if (!Number.isNaN(date.getTime())) {
                     payload[field.key] = date.toISOString();
                 }
+            } else if (field.type === 'number') {
+                const value = payload[field.key];
+                payload[field.key] = value === '' || value === null || value === undefined
+                    ? null
+                    : Number(value);
             }
         });
 
@@ -551,7 +558,14 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
                             className="mb-3"
                             controlId={field.key}
                         >
-                            <Form.Label>{field.label}</Form.Label>
+                            <Form.Label>
+                                {field.label}
+                                {field.required && (
+                                    <span className={styles.requiredMark} aria-hidden="true">
+                                        {' '}*
+                                    </span>
+                                )}
+                            </Form.Label>
                             {field.type === 'richtext' ? (
                                 <div className={styles.tiptapContainer}>
                                     <div className={styles.editorModeBar}>
@@ -612,7 +626,7 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
                             ) : field.type === 'select' ? (
                                 <Form.Select
                                     name={field.key}
-                                    value={formData[field.key] || ''}
+                                    value={formData[field.key] ?? ''}
                                     onChange={handleChange}
                                     required={field.required}
                                 >
@@ -653,10 +667,22 @@ const AdminForm = ({ show, onHide, onSubmit, initialData, fields }) => {
                                 <Form.Control
                                     type={field.type || 'text'}
                                     name={field.key}
-                                    value={formData[field.key] || ''}
+                                    value={formData[field.key] ?? ''}
                                     onChange={handleChange}
                                     required={field.required}
+                                    placeholder={field.placeholder}
+                                    min={field.min}
+                                    max={field.max}
+                                    step={field.step}
                                 />
+                            )}
+                            {field.hint && (
+                                <Form.Text className={styles.fieldHint}>{field.hint}</Form.Text>
+                            )}
+                            {field.preview === 'image' && formData[field.key] && (
+                                <div className={styles.urlPreview}>
+                                    <img src={formData[field.key]} alt="Preview" />
+                                </div>
                             )}
                         </Form.Group>
                     ))}

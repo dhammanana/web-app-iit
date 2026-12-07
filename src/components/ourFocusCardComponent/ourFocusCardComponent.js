@@ -1,28 +1,49 @@
 import React from 'react';
+import { useRouter } from 'next/router';
 import styles from './ourFocusCardComponent.module.css';
-import sanitizeHtml from 'sanitize-html'
-import useTranslation from 'next-translate/useTranslation';
+import sanitizeHtml from 'sanitize-html';
 
 function OurFocusCardComponent(props) {
-  const { t } = useTranslation('our-focus-card');
+  const router = useRouter();
+  const { cardData } = props;
+  const target = cardData.href || cardData.link;
 
-  function goToYoutubePlaylist(linkToYourtube) {
-    window.open(linkToYourtube, '_blank');
-  }
+  const openCard = () => {
+    if (!target) return;
+    if (cardData.href) {
+      router.push(target);
+    } else {
+      window.open(target, '_blank');
+    }
+  };
 
   return (
     <div
       className={styles.mainContainer}
-      onClick={() => goToYoutubePlaylist(props.cardData.link)}
-      style={{ cursor: 'pointer' }}
+      onClick={openCard}
+      onKeyDown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          openCard();
+        }
+      }}
+      role={target ? 'link' : undefined}
+      tabIndex={target ? 0 : undefined}
+      style={{ cursor: target ? 'pointer' : 'default' }}
     >
       <div className={styles.ourFocusCardContainer}>
         <div className={styles.ourFocusImageContainer}>
-          <img src={props.cardData.image} className={styles.ourFocusImage} />
+          <img
+            src={cardData.image}
+            className={styles.ourFocusImage}
+            alt={cardData.title || ''}
+          />
         </div>
-        <div className={styles.ourFocusHeader}>{props.cardData.title}</div>
-        <div className={styles.ourFocusDetails} dangerouslySetInnerHTML={{ __html: sanitizeHtml(props.cardData.body) }}></div>
-
+        <div className={styles.ourFocusHeader}>{cardData.title}</div>
+        <div
+          className={styles.ourFocusDetails}
+          dangerouslySetInnerHTML={{ __html: sanitizeHtml(cardData.body || '') }}
+        ></div>
       </div>
     </div>
   );

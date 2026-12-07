@@ -23,6 +23,7 @@ export default async function handler(req, res) {
         'Card',
         'NavigationItem',
         'DhammaLecture',
+        'Course',
         'FAQ',
         'Meditation',
         'NewsAndEvent',

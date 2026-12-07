@@ -41,6 +41,9 @@
             "education",
             "education-page"
         ],
+        "/education/courses": [
+            "courses-page"
+        ],
         "/newsandevents": [
             "news-and-events-page"
         ],

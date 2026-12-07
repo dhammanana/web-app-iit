@@ -59,6 +59,32 @@
     flex-wrap: nowrap;
 }
 
+.ourFocusSubHeader>.browseCourses {
+    display: inline-flex;
+    align-items: center;
+    align-self: center;
+    gap: 10px;
+    margin-left: auto;
+    padding: 12px 22px;
+    border-radius: 100px;
+    background: #9a7420;
+    color: #ffffff !important;
+    font: normal normal bold 15px/1.2 Raleway;
+    letter-spacing: 0;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.ourFocusSubHeader>.browseCourses:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+}
+
+.ourFocusSubHeader>.browseCourses+.sliderButtonContainer {
+    margin-left: 16px;
+}
+
 .focusCards {
     grid-area: focusCardArea;
     margin-top: 4%;
@@ -142,5 +168,15 @@
 
     .ourFocusSubHeader>.sliderButtonContainer {
         margin-right: auto;
+    }
+
+    .ourFocusSubHeader>.browseCourses {
+        margin-left: 0;
+        margin-right: 12px;
+        margin-bottom: 5%;
+    }
+
+    .ourFocusSubHeader>.browseCourses+.sliderButtonContainer {
+        margin-left: 0;
     }
 }

@@ -42,13 +42,17 @@
 
 .visual { position: relative; display: flex; justify-content: center; }
 .imageCard {
-  background: #fff; padding: 14px; border-radius: 32px;
-  box-shadow: 0 30px 80px -30px rgba(79,68,55,.4);
-  border: 1px solid rgba(46,42,36,.08);
+  background: transparent; padding: 0; border: 0; box-shadow: none; border-radius: 0;
   max-width: 480px; width: 100%;
+  display: flex; align-items: center; justify-content: center;
   animation: peace-float 7s ease-in-out infinite;
 }
-.imageCard img { width: 100% !important; height: 420px !important; object-fit: cover; border-radius: 22px; animation: peace-kenburns 12s ease alternate infinite; }
+.imageCard img {
+  width: 100% !important; height: 480px !important;
+  object-fit: contain; object-position: center;
+  background: transparent; border-radius: 0;
+  animation: peace-kenburns 12s ease alternate infinite;
+}
 .badge {
   position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%);
   background: rgba(255,255,255,.9); backdrop-filter: blur(12px);
@@ -73,6 +77,6 @@
 @media (max-width: 991px) {
   .heroInner { grid-template-columns: 1fr; gap: 36px; text-align: center; }
   .lede { margin: 0 auto 28px; } .ctaRow, .dots { justify-content: center; }
-  .imageCard img { height: 340px !important; }
+  .imageCard img { height: 380px !important; }
   .floatCard { left: 8px; }
 }

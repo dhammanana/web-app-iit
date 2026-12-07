@@ -32,7 +32,7 @@ async function main() {
             title: 'Dhamma Lectures and Sermons',
             image: 'ourServicesIcon.svg',
             description: 'In addition to occasional Dhamma discourses, IIT currently holds few valuable online Dhamma courses related to Theravada in both Sinhala and English medium.',
-            link: 'https://www.youtube.com/watch?v=pQY_xMowfRA&list=PLdluojKrWhDe6PRlcaHvxqvqKA5kwo1Dz',
+            link: '/education/courses',
             color: '#025BC1',
             titleColor: '#FFFFFF',
             arrowColor: ''

@@ -11,13 +11,16 @@ import {
     Button,
     Modal,
     Form,
-    Dropdown
+    Dropdown,
+    Alert,
+    Spinner
 } from 'react-bootstrap';
 import {
     FaBullseye,
     FaCreditCard,
     FaCompass,
     FaBookOpen,
+    FaYoutube,
     FaQuestionCircle,
     FaMedkit,
     FaNewspaper,
@@ -30,12 +33,13 @@ import {
     FaSignOutAlt,
     FaRemoveFormat,
     FaBroom,
-    FaGift
+    FaGift,
+    FaSearch,
+    FaPlus
 } from 'react-icons/fa';
 import styles from './AdminDashboard.module.css';
 import AdminTable from '../../components/admin/adminTable/AdminTable';
 import AdminForm from '../../components/admin/adminForm/AdminForm';
-import { use } from 'react';
 
 const languageOptions = [
     { value: '', label: 'All languages' },
@@ -44,12 +48,23 @@ const languageOptions = [
     { value: 'vi-VN', label: 'Vietnamese' },
 ];
 
+const courseLanguageOptions = [
+    { value: 'en-US', label: 'English' },
+    { value: 'si-LK', label: 'Sinhala' },
+];
+
+const courseStatusOptions = [
+    { value: 'published', label: 'Published' },
+    { value: 'draft', label: 'Draft' },
+];
+
 const sections = [
     { key: 'AcademicProfile', label: 'Academic Profiles', icon: <FaChalkboardTeacher />, apiModel: 'academicProfiles' },
     { key: 'Mission', label: 'Missions', icon: <FaBullseye />, apiModel: 'mission' },
     { key: 'Card', label: 'Cards', icon: <FaCreditCard />, apiModel: 'card' },
     { key: 'NavigationItem', label: 'Navigation Items', icon: <FaCompass />, apiModel: 'navigationItem' },
     { key: 'DhammaLecture', label: 'Dhamma Lectures', icon: <FaBookOpen />, apiModel: 'dhammaLecture' },
+    { key: 'Course', label: 'Courses', icon: <FaYoutube />, apiModel: 'course' },
     { key: 'FAQ', label: 'FAQs', icon: <FaQuestionCircle />, apiModel: 'FAQ' },
     { key: 'Meditation', label: 'Meditations', icon: <FaMedkit />, apiModel: 'meditation' },
     { key: 'NewsAndEvent', label: 'News & Events', icon: <FaNewspaper />, apiModel: 'newsAndEvent' },
@@ -96,6 +111,97 @@ const modelFields = {
         { key: 'body', label: 'Description', type: 'richtext', required: false },
         { key: 'link', label: 'Link', type: 'text', required: false },
         { key: 'lang', label: 'Language', type: 'select', required: false, options: languageOptions },
+    ],
+    Course: [
+        {
+            key: 'title',
+            label: 'Title',
+            type: 'text',
+            required: true,
+            placeholder: 'Introduction to Abhidhamma',
+            hint: 'Playlist title shown on the public courses page.',
+        },
+        {
+            key: 'channel',
+            label: 'Teacher / Channel',
+            type: 'text',
+            required: false,
+            placeholder: 'IIT International Institute',
+            hint: 'Displayed as the teacher or channel name.',
+        },
+        {
+            key: 'description',
+            label: 'Description',
+            type: 'richtext',
+            required: false,
+            hint: 'Optional summary. Imported playlists have no description by default.',
+            hideInTable: true,
+        },
+        {
+            key: 'playlistId',
+            label: 'YouTube Playlist ID',
+            type: 'text',
+            required: true,
+            placeholder: 'PLxxxxxxxxxxxxxxxx',
+            hint: 'The value after `list=` in the YouTube URL. Used to build the video player.',
+            hideInTable: true,
+        },
+        {
+            key: 'thumbnail',
+            label: 'Thumbnail URL',
+            type: 'text',
+            required: false,
+            placeholder: 'https://i.ytimg.com/vi/VIDEO_ID/hqdefault.jpg',
+            hint: 'Full image URL. Leave blank to fall back to the YouTube thumbnail.',
+            preview: 'image',
+        },
+        {
+            key: 'category',
+            label: 'Category',
+            type: 'text',
+            required: false,
+            placeholder: 'Abhidhamma',
+            hint: 'Optional label shown on the course card.',
+        },
+        {
+            key: 'videoCount',
+            label: 'Lessons',
+            type: 'number',
+            required: false,
+            defaultValue: '',
+            placeholder: '0',
+            min: 0,
+            hint: 'Number of videos in the playlist.',
+            render: (value) => (value === null || value === undefined ? '—' : String(value)),
+        },
+        {
+            key: 'sortOrder',
+            label: 'Sort Order',
+            type: 'number',
+            required: false,
+            defaultValue: 0,
+            placeholder: '0',
+            hint: 'Lower numbers appear first within the same language.',
+            render: (value) => (value === null || value === undefined ? '—' : String(value)),
+        },
+        {
+            key: 'lang',
+            label: 'Language',
+            type: 'select',
+            required: true,
+            defaultValue: 'en-US',
+            options: courseLanguageOptions,
+            hint: 'Controls which tab the course appears under.',
+        },
+        {
+            key: 'status',
+            label: 'Status',
+            type: 'select',
+            required: true,
+            defaultValue: 'published',
+            options: courseStatusOptions,
+            hint: 'Draft courses are hidden from the public page.',
+        },
     ],
     FAQ: [
         { key: 'question', label: 'Question', type: 'text', required: true },
@@ -166,31 +272,50 @@ export default function AdminDashboard({ userId, username, userRole }) {
         newPassword: '',
         confirmPassword: ''
     });
+    const [searchQuery, setSearchQuery] = useState('');
+    const [showImportModal, setShowImportModal] = useState(false);
+    const [importLang, setImportLang] = useState('all');
+    const [importing, setImporting] = useState(false);
+    const [importResult, setImportResult] = useState(null);
+    const [importError, setImportError] = useState('');
 
 
     const activeModel = sections.find((section) => section.key === activeSection)?.key;
 
+    const fetchSectionItems = async (model) => {
+        const res = await fetch(`/api/admin/${model}`);
+        if (!res.ok) throw new Error('Failed to fetch');
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+    };
+
     useEffect(() => {
-        if (!activeModel) return;
+        if (!activeModel) return undefined;
+
+        let cancelled = false;
         setLoading(true);
-        fetch(`/api/admin/${activeModel}`)
-            .then((res) => {
-                if (!res.ok) throw new Error('Failed to fetch');
-                console.log(`Fetching data for ${activeModel}...`);
-                return res.json();
-            })
+        setSearchQuery('');
+
+        fetchSectionItems(activeModel)
             .then((data) => {
+                if (cancelled) return;
                 setItems((prev) => ({
                     ...prev,
-                    [activeSection]: Array.isArray(data) ? data : [],
+                    [activeSection]: data,
                 }));
-                setLoading(false);
             })
             .catch((error) => {
+                if (cancelled) return;
                 console.error(`Fetch error for ${activeModel}:`, error);
                 setItems((prev) => ({ ...prev, [activeSection]: [] }));
-                setLoading(false);
+            })
+            .finally(() => {
+                if (!cancelled) setLoading(false);
             });
+
+        return () => {
+            cancelled = true;
+        };
     }, [activeSection, activeModel]);
 
     const handleLogout = async () => {
@@ -273,6 +398,34 @@ export default function AdminDashboard({ userId, username, userRole }) {
         }
     };
 
+    const handleImportCourses = async () => {
+        setImporting(true);
+        setImportError('');
+        setImportResult(null);
+
+        try {
+            const res = await fetch('/api/admin/import-courses', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ lang: importLang }),
+            });
+            const data = await res.json();
+
+            if (!res.ok) {
+                throw new Error(data.error || 'Import failed');
+            }
+
+            setImportResult(data);
+
+            const refreshed = await fetchSectionItems(activeModel);
+            setItems((prev) => ({ ...prev, [activeSection]: refreshed }));
+        } catch (error) {
+            setImportError(error.message);
+        } finally {
+            setImporting(false);
+        }
+    };
+
     const handleFormSubmit = async (data) => {
         if (activeSection === 'User' && userRole !== 'admin') {
             alert('Only admins can modify users.');
@@ -315,6 +468,18 @@ export default function AdminDashboard({ userId, username, userRole }) {
         }
     };
 
+
+    const sectionItems = Array.isArray(items[activeSection]) ? items[activeSection] : [];
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const filteredItems = normalizedQuery
+        ? sectionItems.filter((item) =>
+              Object.values(item).some((value) =>
+                  value !== null && value !== undefined
+                      ? String(value).toLowerCase().includes(normalizedQuery)
+                      : false
+              )
+          )
+        : sectionItems;
 
     return (
         <Container fluid className={styles.dashboardContainer}>
@@ -382,29 +547,76 @@ export default function AdminDashboard({ userId, username, userRole }) {
 
                 {/* Content Area */}
                 <div className={styles.contentArea}>
-                    <div className={styles.sectionTabs}>
-                        {userRole === 'admin' || activeSection !== 'User' ? (
-                            <Button
-                                variant="primary"
-                                className="m-3"
-                                onClick={() => {
-                                    setEditItem(null);
-                                    setShowForm(true);
-                                }}
-                            >
-                                Add New
-                            </Button>
-                        ) : null}
-
-
+                    <div className={styles.sectionToolbar}>
+                        <div className={styles.toolbarLeft}>
+                            <div className={styles.searchWrapper}>
+                                <FaSearch className={styles.searchIcon} />
+                                <Form.Control
+                                    type="search"
+                                    className={styles.searchInput}
+                                    placeholder={`Search ${(sections.find((s) => s.key === activeSection)?.label || 'items').toLowerCase()}…`}
+                                    value={searchQuery}
+                                    onChange={(e) => setSearchQuery(e.target.value)}
+                                    aria-label="Search items"
+                                />
+                            </div>
+                            <span className={styles.itemCount}>
+                                {normalizedQuery
+                                    ? `${filteredItems.length} of ${sectionItems.length}`
+                                    : sectionItems.length}{' '}
+                                {sectionItems.length === 1 ? 'item' : 'items'}
+                            </span>
+                        </div>
+                        <div className={styles.toolbarActions}>
+                            {activeSection === 'Course' && (
+                                <Button
+                                    variant="danger"
+                                    className={styles.importButton}
+                                    onClick={() => {
+                                        setImportResult(null);
+                                        setImportError('');
+                                        setShowImportModal(true);
+                                    }}
+                                    disabled={importing}
+                                >
+                                    <FaYoutube className="me-2" /> Import from YouTube
+                                </Button>
+                            )}
+                            {(userRole === 'admin' || activeSection !== 'User') && (
+                                <Button
+                                    variant="primary"
+                                    onClick={() => {
+                                        setEditItem(null);
+                                        setShowForm(true);
+                                    }}
+                                >
+                                    <FaPlus className="me-2" /> Add New
+                                </Button>
+                            )}
+                        </div>
                     </div>
                     <div className={styles.sectionContent}>
                         <AdminTable
-                            items={items[activeSection] || []}
+                            items={filteredItems}
                             fields={modelFields[activeSection]}
                             onEdit={handleEdit}
                             onDelete={handleDelete}
                             loading={loading}
+                            onAdd={
+                                !normalizedQuery &&
+                                (userRole === 'admin' || activeSection !== 'User')
+                                    ? () => {
+                                          setEditItem(null);
+                                          setShowForm(true);
+                                      }
+                                    : undefined
+                            }
+                            emptyTitle={normalizedQuery ? 'No matching items' : undefined}
+                            emptyDescription={
+                                normalizedQuery
+                                    ? 'Try a different search term or clear the search.'
+                                    : undefined
+                            }
                         />
                         <AdminForm
                             show={showForm}
@@ -465,6 +677,104 @@ export default function AdminDashboard({ userId, username, userRole }) {
                         </Button>
                     </Form>
                 </Modal.Body>
+            </Modal>
+
+            {/* YouTube Course Import Modal */}
+            <Modal
+                show={showImportModal}
+                onHide={() => {
+                    if (!importing) setShowImportModal(false);
+                }}
+                centered
+            >
+                <Modal.Header closeButton={!importing}>
+                    <Modal.Title>
+                        <FaYoutube className="me-2 text-danger" /> Import Courses
+                    </Modal.Title>
+                </Modal.Header>
+                <Modal.Body>
+                    <p className={styles.importIntro}>
+                        Fetch the latest public playlists from the IIT YouTube channels.
+                        Existing courses are matched by playlist ID, so titles and lesson
+                        counts are refreshed without creating duplicates. Manual edits to
+                        language, status, category and sort order are preserved.
+                    </p>
+                    <Form.Group className="mb-3">
+                        <Form.Label>Channel</Form.Label>
+                        <Form.Select
+                            value={importLang}
+                            onChange={(e) => setImportLang(e.target.value)}
+                            disabled={importing}
+                        >
+                            <option value="all">All channels (English + Sinhala)</option>
+                            <option value="en-US">English channel</option>
+                            <option value="si-LK">Sinhala channel</option>
+                        </Form.Select>
+                    </Form.Group>
+
+                    {importing && (
+                        <div className={styles.importLoading}>
+                            <Spinner animation="border" size="sm" className="me-2" />
+                            Fetching playlists… this can take up to a minute.
+                        </div>
+                    )}
+
+                    {importError && <Alert variant="danger">{importError}</Alert>}
+
+                    {importResult && (
+                        <div className={styles.importSummary}>
+                            <h6>Import complete</h6>
+                            <ul>
+                                {importResult.channels.map((channel) => (
+                                    <li key={channel.key}>
+                                        <strong>{channel.name}</strong>: {channel.found} found
+                                        — {channel.added} added, {channel.updated} updated
+                                        {channel.error && (
+                                            <span className={styles.importChannelError}>
+                                                {' '}({channel.error})
+                                            </span>
+                                        )}
+                                    </li>
+                                ))}
+                            </ul>
+                            <div className={styles.importTotals}>
+                                <span>{importResult.totals.added} added</span>
+                                <span>{importResult.totals.updated} updated</span>
+                                <span>{importResult.totals.failed} failed</span>
+                            </div>
+                        </div>
+                    )}
+                </Modal.Body>
+                <Modal.Footer>
+                    <Button
+                        variant="secondary"
+                        onClick={() => setShowImportModal(false)}
+                        disabled={importing}
+                    >
+                        Close
+                    </Button>
+                    <Button
+                        variant="danger"
+                        onClick={handleImportCourses}
+                        disabled={importing}
+                    >
+                        {importing ? (
+                            <>
+                                <Spinner
+                                    as="span"
+                                    size="sm"
+                                    animation="border"
+                                    role="status"
+                                    aria-hidden="true"
+                                    className="me-2"
+                                />
+                                Importing…
+                            </>
+                        ) : (
+                            'Start Import'
+                        )}
+                    </Button>
+                </Modal.Footer>
             </Modal>
         </Container>
     );

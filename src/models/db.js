@@ -137,6 +137,37 @@ async function getDhammaLectures(lang) {
     }
 }
 
+async function getCourses(lang) {
+    try {
+        if (!(await knex.schema.hasTable('Course'))) return [];
+        let query = knex('Course')
+            .select(
+                'id',
+                'title',
+                'description',
+                'playlistId',
+                'thumbnail',
+                'channel',
+                'category',
+                'videoCount',
+                'sortOrder',
+                'lang',
+                'status'
+            )
+            .where({ status: 'published' });
+        if (lang) query = query.where({ lang });
+        return await query.orderBy([
+            { column: 'lang', order: 'asc' },
+            { column: 'sortOrder', order: 'asc' },
+            { column: 'id', order: 'asc' },
+        ]);
+    } catch (error) {
+        const { logError } = await import('./logger');
+        await logError('Error fetching courses', error);
+        throw error;
+    }
+}
+
 async function getFAQs(lang) {
     try {
         return await applyLangFilter(knex('FAQ').select(), lang);
@@ -237,11 +268,28 @@ function toValidDate(value) {
     return Number.isNaN(date.getTime()) ? new Date() : date;
 }
 
+function normalizeCourseData(data) {
+    const normalized = { ...data };
+    ['videoCount', 'sortOrder'].forEach((key) => {
+        if (!(key in normalized)) return;
+        if (normalized[key] === '' || normalized[key] === null || normalized[key] === undefined) {
+            normalized[key] = key === 'sortOrder' ? 0 : null;
+        } else {
+            const parsed = parseInt(normalized[key], 10);
+            normalized[key] = Number.isNaN(parsed) ? (key === 'sortOrder' ? 0 : null) : parsed;
+        }
+    });
+    return normalized;
+}
+
 // CRUD Operations
 async function createItem(model, data) {
     try {
         if (model === 'NewsAndEvent') {
             data.date = toValidDate(data.date);
+        }
+        if (model === 'Course') {
+            data = normalizeCourseData(data);
         }
         const [id] = await knex(model).insert(data);
         return { id, ...data };
@@ -276,6 +324,9 @@ async function updateItem(model, id, data) {
             } else {
                 data.date = date;
             }
+        }
+        if (model === 'Course') {
+            data = normalizeCourseData(data);
         }
         await knex(model)
             .where({ id: parseInt(id) })
@@ -380,6 +431,7 @@ module.exports = {
     getInstituteList,
     getEduList,
     getDhammaLectures,
+    getCourses,
     getFAQs,
     getMeditations,
     getOurFocus,

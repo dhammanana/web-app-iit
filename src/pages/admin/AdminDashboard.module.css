@@ -132,16 +132,135 @@
     flex-grow: 1;
 }
 
-.sectionTabs {
-    text-align: right;
+.sectionToolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+}
+
+.toolbarLeft {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    min-width: 240px;
+}
+
+.searchWrapper {
+    position: relative;
+    flex: 1;
+    max-width: 360px;
+}
+
+.searchIcon {
+    position: absolute;
+    top: 50%;
+    left: 13px;
+    transform: translateY(-50%);
+    color: #95a1af;
+    font-size: 0.85rem;
+    pointer-events: none;
+}
+
+.searchInput {
+    padding-left: 36px;
+    border-radius: 10px;
+    border-color: #e1e7ee;
+    background-color: #ffffff;
+    font-size: 0.9rem;
+}
+
+.searchInput:focus {
+    border-color: #9db4e8;
+    box-shadow: 0 0 0 3px rgba(59, 110, 226, 0.12);
+}
+
+.itemCount {
+    color: #7b8794;
+    font-size: 0.82rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.toolbarActions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.importButton {
+    display: inline-flex;
+    align-items: center;
 }
 
 .sectionContent {
     background-color: white;
-    border-radius: 8px;
-    padding: 20px;
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    border-radius: 12px;
+    padding: 18px;
+    box-shadow: 0 4px 16px rgba(15, 30, 50, 0.06);
     min-height: 300px;
+}
+
+.importIntro {
+    color: #5d6b7a;
+    font-size: 0.88rem;
+    line-height: 1.55;
+    margin-bottom: 1rem;
+}
+
+.importLoading {
+    display: flex;
+    align-items: center;
+    padding: 12px 14px;
+    border-radius: 9px;
+    background: #fff4f4;
+    color: #a12b2b;
+    font-size: 0.88rem;
+}
+
+.importSummary {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    background: #f5f8f5;
+    border: 1px solid #dfe9df;
+}
+
+.importSummary h6 {
+    margin-bottom: 8px;
+    color: #2f4a34;
+    font-weight: 700;
+}
+
+.importSummary ul {
+    margin: 0 0 10px;
+    padding-left: 18px;
+    color: #3c4a3c;
+    font-size: 0.85rem;
+    line-height: 1.5;
+}
+
+.importChannelError {
+    color: #b02a37;
+}
+
+.importTotals {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.importTotals span {
+    padding: 3px 10px;
+    border-radius: 100px;
+    background: #e8f3e8;
+    color: #2d6a3b;
+    font-size: 0.75rem;
+    font-weight: 700;
 }
 
 /* Responsive Adjustments */
@@ -172,5 +291,33 @@
         flex-direction: column;
         align-items: flex-start;
         gap: 10px;
+    }
+
+    .sectionToolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    .toolbarLeft {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .searchWrapper {
+        max-width: none;
+    }
+
+    .itemCount {
+        text-align: left;
+    }
+
+    .toolbarActions {
+        width: 100%;
+    }
+
+    .toolbarActions :global(.btn) {
+        flex: 1;
     }
 }

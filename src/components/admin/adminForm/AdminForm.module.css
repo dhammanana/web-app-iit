@@ -214,3 +214,31 @@
         min-height: 200px;
     }
 }
+.requiredMark {
+    color: #dc3545;
+    font-weight: 700;
+}
+
+.fieldHint {
+    display: block;
+    margin-top: 0.35rem;
+    color: #7b8794;
+    font-size: 0.8rem;
+    line-height: 1.4;
+}
+
+.urlPreview {
+    margin-top: 0.6rem;
+    padding: 0.5rem;
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    background: #fff;
+}
+
+.urlPreview img {
+    display: block;
+    max-height: 180px;
+    max-width: 100%;
+    border-radius: 6px;
+    object-fit: cover;
+}
