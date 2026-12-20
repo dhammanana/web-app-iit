@@ -1,14 +1,12 @@
 import Head from 'next/head';
 import useTranslation from 'next-translate/useTranslation';
-import { useRouter } from 'next/router';
 import Header from '../components/header/Header';
 import Footer from '../components/footer/Footer';
 import MainLayoutSection from '../components/maincommonlayout/MainCommonLayoutSection';
 import MeditationComponent from '../components/meditation/MeditationComponent';
 
-export default function Meditation({ meditations }) {
-  const { t, lang } = useTranslation('meditation-page');
-  const router = useRouter();
+export default function Meditation() {
+  const { t } = useTranslation('meditation-page');
 
   return (
     <div className="skeleton">
@@ -34,28 +32,9 @@ export default function Meditation({ meditations }) {
       // info="Are you looking for guidance for your mediation? IIT is willing to render a helping hand in your noble quest."
       />
 
-      <MeditationComponent meditations={meditations} />
+      <MeditationComponent />
 
       <Footer />
     </div>
   );
-}
-
-export async function getServerSideProps(context) {
-
-  const response = await fetch(`${process.env.API_BASE_URL}/api/meditations?lang=${context.locale}`);
-  if (!response.ok) {
-    console.error(`Failed to fetch meditations: ${response.status}`);
-    return {
-      props: {
-        meditations: [],
-      },
-    };
-  }
-  const meditations = await response.json();
-  return {
-    props: {
-      meditations,
-    },
-  };
 }
